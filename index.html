@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThrowLab • Shot Put Video Analyzer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0B0F17;
+      color: #f8fafc;
+      overscroll-behavior-x: none;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    button, label, select, input {
+      touch-action: manipulation;
+    }
+    /* Allow vertical page scrolling over the stage unless dragging a handle or drawing */
+    #stage-container {
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* Custom touch-friendly range scrubber (pan-y lets vertical swipes scroll the page) */
+    input[type="range"].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      touch-action: pan-y;
+      width: 100%;
+      height: 36px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="range"].scrubber::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 3px solid #0B0F17;
+      box-shadow: 0 0 0 2px #f59e0b, 0 4px 10px rgba(0, 0, 0, 0.5);
+      margin-top: -9px;
+    }
+    input[type="range"].scrubber::-moz-range-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"].scrubber::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 3px solid #0B0F17;
+      box-shadow: 0 0 0 2px #f59e0b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0B0F17] text-slate-100">
+
+  <!-- TOP HEADER BAR -->
+  <header class="sticky top-0 z-30 bg-[#141B29]/95 backdrop-blur border-b border-slate-800 px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-1.5">
+    <div class="flex items-center gap-2 min-w-0">
+      <!-- Shot Put Icon -->
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="15" cy="7" r="4" fill="currentColor" fill-opacity="0.25"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 20c3-5 6-7 11-7M6 12l4-3 3 2"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-xs sm:text-base font-extrabold tracking-tight text-white leading-none truncate">ThrowLab <span class="text-sky-400">• Shot</span></h1>
+          <span id="net-status-dot" title="Network Status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 inline-block ring-2 ring-emerald-400/30"></span>
+        </div>
+        <p id="net-status-label" class="hidden sm:block text-[11px] text-slate-400 leading-tight mt-0.5 truncate">Ready • Local Device Processing</p>
+      </div>
+    </div>
+
+    <!-- File & Export Actions -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <label for="video-upload" class="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 transition text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1 cursor-pointer shadow-sm">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4"/>
+        </svg>
+        <span>Load</span>
+      </label>
+      <input id="video-upload" type="file" accept="video/*" class="hidden" />
+
+      <button id="btn-demo" type="button" class="min-h-[40px] sm:min-h-[44px] px-2 sm:px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-sky-400 font-bold text-xs flex items-center gap-1" title="Load animated biomechanical demo throw">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        </svg>
+        <span>Demo</span>
+      </button>
+
+      <button id="btn-open-video-export" type="button" class="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 transition text-slate-950 font-extrabold text-xs flex items-center gap-1 shadow-sm" title="Export annotated video with tag pauses">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+        <span>Export</span>
+      </button>
+
+      <button id="btn-download-html" type="button" class="min-h-[40px] sm:min-h-[44px] px-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-slate-300 font-semibold text-xs flex items-center gap-1" title="Save standalone HTML file to your Galaxy S22">
+        <svg class="w-4 h-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 12l-4-4m4 4l4-4M4 20h16"/>
+        </svg>
+        <span class="hidden md:inline">.HTML</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- NON-BLOCKING STATUS TOAST -->
+  <div id="toast-banner" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] px-3.5 py-2 rounded-xl bg-slate-900/95 border border-slate-700 shadow-xl text-xs font-semibold text-slate-100 flex items-center gap-2">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+    <span id="toast-text">Notification</span>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 flex flex-col max-w-5xl w-full mx-auto px-3 sm:px-4 pt-2 pb-28 gap-2.5">
+
+    <!-- TECHNIQUE MODE + QUICK PHASE CHECKPOINTS -->
+    <section class="bg-[#141B29] border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Glide / Spin Segmented Control -->
+        <div class="inline-flex p-1 rounded-xl bg-[#0B0F17] border border-slate-800" role="group" aria-label="Technique Mode">
+          <button id="mode-glide" type="button" class="min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition bg-amber-500 text-slate-950 shadow">
+            GLIDE
+          </button>
+          <button id="mode-spin" type="button" class="min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition text-slate-400 hover:text-white">
+            SPIN
+          </button>
+        </div>
+
+        <!-- Active Tag Status + Custom Tag Button -->
+        <div class="flex items-center gap-1.5">
+          <span id="active-tag-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">
+            Tag: Power Pos
+          </span>
+          <button id="btn-add-custom-tag" type="button" class="min-h-[38px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1">
+            <span>+ Custom Tag</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Tag Inline Bar (hidden until + Custom Tag clicked) -->
+      <div id="custom-tag-bar" class="hidden flex items-center gap-1.5 bg-[#0B0F17] p-1.5 rounded-xl border border-slate-700">
+        <input id="custom-tag-input" type="text" maxlength="20" placeholder="e.g., Block Leg, Chin-Knee-Toe..." class="flex-1 min-w-0 bg-transparent px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none" />
+        <button id="btn-save-custom-tag" type="button" class="min-h-[36px] px-3 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">
+          Tag Frame
+        </button>
+        <button id="btn-cancel-custom-tag" type="button" class="min-h-[36px] px-2.5 rounded-lg bg-slate-800 text-slate-300 font-semibold text-xs">
+          Cancel
+        </button>
+      </div>
+
+      <!-- Technique Phase Preset Buttons -->
+      <div id="phase-presets-row" class="flex flex-wrap items-center gap-1.5"></div>
+
+      <!-- Saved Phase Tag Chips -->
+      <div id="saved-tags-row" class="hidden flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/80"></div>
+    </section>
+
+    <!-- INTERACTIVE VIDEO + CANVAS OVERLAY STAGE -->
+    <section id="stage-container" class="relative w-full h-[38vh] sm:h-[46vh] min-h-[235px] max-h-[540px] bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl flex items-center justify-center">
+      <!-- Real HTML5 Video Element (hidden when synthetic Demo mode is active) -->
+      <video id="video-player" playsinline muted preload="auto" class="hidden max-w-full max-h-full object-contain pointer-events-none"></video>
+
+      <!-- Interactive Overlay & Demo Canvas -->
+      <canvas id="overlay-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+
+      <!-- Empty State Prompt -->
+      <div id="empty-state" class="relative z-10 text-center px-5 py-4 max-w-sm">
+        <div class="w-12 h-12 mx-auto mb-2.5 rounded-2xl bg-slate-900/90 border border-slate-700 flex items-center justify-center text-amber-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+        </div>
+        <h2 class="text-sm sm:text-base font-extrabold text-white">Load a Shot Put Throw</h2>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+          Tap <span class="text-amber-400 font-bold">Load</span> to open a throw from your Galaxy S22 Gallery, or try <span class="text-sky-400 font-bold">Demo</span> to test angles, tags, and export right away.
+        </p>
+        <div class="mt-3 flex items-center justify-center gap-2">
+          <label for="video-upload" class="min-h-[42px] px-4 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow">
+            <span>Choose Video</span>
+          </label>
+          <button id="btn-empty-demo" type="button" class="min-h-[42px] px-3.5 rounded-xl bg-slate-800 border border-slate-700 text-sky-400 font-bold text-xs">
+            Try Demo Throw
+          </button>
+        </div>
+      </div>
+
+      <!-- AI Processing Spinner Pill -->
+      <div id="ai-loading-pill" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-sky-500/50 text-sky-300 text-xs font-bold flex items-center gap-2 shadow-lg">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></span>
+        <span>Detecting Athlete Joints...</span>
+      </div>
+    </section>
+
+    <!-- SCRUBBER & SLOW-MOTION TRANSPORT CONTROLS -->
+    <section class="bg-[#141B29] border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2 shadow-lg">
+      <!-- Timeline Scrubber with Tag Pin Track -->
+      <div class="relative flex flex-col">
+        <div id="timeline-pins-layer" class="relative w-full h-3 pointer-events-none"></div>
+        <input id="timeline-scrubber" type="range" min="0" max="1000" value="0" step="1" class="scrubber" aria-label="Video Timeline Scrubber" />
+      </div>
+
+      <!-- Playback Buttons, Frame Step, and Speed Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Play/Pause + Frame Steppers -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-play-pause" type="button" class="min-h-[44px] min-w-[48px] px-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 transition text-slate-950 font-extrabold text-xs flex items-center justify-center shadow" aria-label="Play or Pause">
+            <svg id="icon-play" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <svg id="icon-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24">
+              <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+              <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+          </button>
+
+          <button id="btn-step-back" type="button" class="min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-slate-100 font-extrabold text-xs select-none" title="Step Backward 1 Frame">
+            -1F
+          </button>
+          <button id="btn-step-fwd" type="button" class="min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition border border-slate-700 text-slate-100 font-extrabold text-xs select-none" title="Step Forward 1 Frame">
+            +1F
+          </button>
+
+          <button id="btn-fps-toggle" type="button" class="min-h-[44px] px-2.5 rounded-xl bg-[#0B0F17] border border-slate-800 text-slate-400 hover:text-white font-bold text-[11px]" title="Toggle Frame Step Interval (30fps vs 60fps)">
+            60fps
+          </button>
+        </div>
+
+        <!-- Time Readout -->
+        <div class="px-2.5 py-1.5 rounded-xl bg-[#0B0F17] border border-slate-800 font-mono text-xs font-bold text-slate-200">
+          <span id="time-current" class="text-amber-400">0.00s</span>
+          <span class="text-slate-600">/</span>
+          <span id="time-total">0.00s</span>
+        </div>
+
+        <!-- Slow-Motion Speed Selector -->
+        <div class="flex items-center gap-1 bg-[#0B0F17] p-1 rounded-xl border border-slate-800">
+          <button type="button" data-speed="0.1" class="speed-btn min-h-[36px] px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white">0.1x</button>
+          <button type="button" data-speed="0.25" class="speed-btn min-h-[36px] px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white">0.25x</button>
+          <button type="button" data-speed="0.5" class="speed-btn min-h-[36px] px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white">0.5x</button>
+          <button type="button" data-speed="1" class="speed-btn min-h-[36px] px-2 rounded-lg text-[11px] font-extrabold bg-sky-500 text-slate-950">1.0x</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- REFERENCE GUIDES SECTION (INCLUDES RELEASE ANGLE TOOL) -->
+    <section class="bg-[#141B29] border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Reference Guides</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="guide-grid" type="button" class="min-h-[38px] px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs transition">
+            Grid
+          </button>
+          <button id="guide-plumb" type="button" class="min-h-[38px] px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs transition">
+            Plumb Line
+          </button>
+          <button id="guide-hip" type="button" class="min-h-[38px] px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs transition">
+            Hip Line
+          </button>
+          <button id="guide-release" type="button" class="min-h-[38px] px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs transition">
+            Release Angle
+          </button>
+        </div>
+      </div>
+
+      <!-- Release Angle Guide Mini-Controls (Shown only when Release Angle is active) -->
+      <div id="release-guide-controls" class="hidden flex flex-wrap items-center justify-between gap-2 bg-[#0B0F17] px-3 py-2 rounded-xl border border-rose-500/30">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-extrabold text-rose-400 uppercase">Release Guide</span>
+          <button id="btn-release-dir" type="button" class="min-h-[34px] px-2.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs">
+            Dir: Right →
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 font-semibold">Snap:</span>
+          <button type="button" data-rel-angle="38" class="rel-snap-btn min-h-[34px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-rose-300">38°</button>
+          <button type="button" data-rel-angle="40" class="rel-snap-btn min-h-[34px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-rose-300">40°</button>
+          <button type="button" data-rel-angle="42" class="rel-snap-btn min-h-[34px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-rose-300">42°</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAWING, ANGLES, AI AUTO-POSE & TAG LINKING TOOLBAR -->
+    <section class="bg-[#141B29] border border-slate-800 rounded-2xl p-2.5 flex flex-col gap-2.5 shadow-lg">
+      <!-- Tag Linking & Visibility Window Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-bold text-slate-400">Link New:</span>
+          <button id="btn-link-mode" type="button" class="min-h-[36px] px-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs">
+            Auto-Tag Frame
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <label for="tag-window-select" class="text-[11px] font-bold text-slate-400">Window:</label>
+          <select id="tag-window-select" class="min-h-[36px] px-2.5 rounded-xl bg-[#0B0F17] border border-slate-700 text-slate-200 font-bold text-xs focus:outline-none">
+            <option value="0.018" selected>Exact Frame (±1/60s)</option>
+            <option value="0.05">±0.05s Tight</option>
+            <option value="0.15">±0.15s Brief</option>
+            <option value="9999">Show All Tags</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tool Buttons Row -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-tool="move" class="tool-btn min-h-[44px] px-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
+          <span>Move / Scroll</span>
+        </button>
+        <button type="button" data-tool="angle" class="tool-btn min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5">
+          <span>3-Pt Angle</span>
+        </button>
+        <button type="button" data-tool="line" class="tool-btn min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5">
+          <span>Line</span>
+        </button>
+        <button type="button" data-tool="circle" class="tool-btn min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5">
+          <span>Circle</span>
+        </button>
+        <button type="button" data-tool="pen" class="tool-btn min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5">
+          <span>Pen</span>
+        </button>
+      </div>
+
+      <!-- Live Tool Hint -->
+      <p id="tool-instruction" class="text-[11px] text-slate-400 bg-[#0B0F17] px-3 py-2 rounded-xl border border-slate-800/90 leading-relaxed">
+        Move / Scroll: Swipe empty video to scroll page, or drag joint dots, guides &amp; <strong class="text-sky-400">⋮⋮ angle pills</strong>.
+      </p>
+
+      <!-- Hybrid AI Auto-Pose + Undo / Clear / Save Still Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-ai-pose" type="button" class="min-h-[44px] px-3.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 active:scale-95 transition text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <circle cx="12" cy="5" r="2.5"></circle>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v6m0 0l-3 6m3-6l3 6M7 11l5-2 5 2"/>
+            </svg>
+            <span>AI Auto-Pose</span>
+          </button>
+
+          <button id="btn-ai-side" type="button" class="min-h-[44px] px-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sky-300 font-bold text-xs" title="Choose camera-facing side of athlete for AI joint angles">
+            Side: Right
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-undo" type="button" class="min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs">
+            Undo
+          </button>
+          <button id="btn-clear" type="button" class="min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-slate-700 text-rose-300 font-bold text-xs">
+            Clear All
+          </button>
+          <button id="btn-save-still" type="button" class="min-h-[44px] px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span>Save Still</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ANNOTATED VIDEO EXPORT MODAL -->
+  <div id="video-export-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#141B29] border border-slate-700 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Export Annotated Video</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Burns guides, angles &amp; tag freezes into a shareable clip</p>
+        </div>
+        <button id="btn-close-export-modal" type="button" class="min-h-[38px] min-w-[38px] rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">✕</button>
+      </div>
+
+      <!-- Export Options -->
+      <div id="export-config-panel" class="flex flex-col gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Export Playback Speed</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-exp-speed="0.25" class="exp-speed-btn min-h-[42px] rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs">0.25x Slow</button>
+            <button type="button" data-exp-speed="0.5" class="exp-speed-btn min-h-[42px] rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs">0.5x Half</button>
+            <button type="button" data-exp-speed="1" class="exp-speed-btn min-h-[42px] rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs">1.0x Full</button>
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 bg-[#0B0F17] p-3 rounded-xl border border-slate-800 cursor-pointer">
+          <div>
+            <span class="block text-xs font-extrabold text-white">Pause 1.5s at each Phase Tag</span>
+            <span class="block text-[11px] text-slate-400">Freezes on tagged frames so athletes see angles clearly</span>
+          </div>
+          <input id="chk-export-freeze" type="checkbox" checked class="w-5 h-5 accent-amber-500 rounded" />
+        </label>
+
+        <button id="btn-start-video-export" type="button" class="min-h-[48px] w-full rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 transition text-slate-950 font-extrabold text-sm shadow-lg">
+          Render &amp; Save Video
+        </button>
+      </div>
+
+      <!-- Export Progress State -->
+      <div id="export-progress-panel" class="hidden flex flex-col gap-3 py-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span id="export-status-label" class="text-sky-400">Rendering throw frames...</span>
+          <span id="export-percent-label" class="text-amber-400 font-mono">0%</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+          <div id="export-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-sky-400 transition-all duration-150" style="width: 0%"></div>
+        </div>
+        <button id="btn-cancel-video-export" type="button" class="min-h-[40px] rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs">
+          Cancel Export
+        </button>
+      </div>
+
+      <!-- Export Complete Download / Share State -->
+      <div id="export-done-panel" class="hidden flex flex-col gap-3">
+        <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+          Annotated throw video ready!
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <a id="btn-download-exported-video" download="ThrowLab-Annotated.mp4" class="min-h-[46px] rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center cursor-pointer">
+            Download Clip
+          </a>
+          <button id="btn-share-exported-video" type="button" class="min-h-[46px] rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">
+            Share Video
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STILL SNAPSHOT PREVIEW MODAL (FALLBACK FOR RESTRICTED EMBEDS + QUICK VIEW) -->
+  <div id="still-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#141B29] border border-slate-700 rounded-2xl max-w-lg w-full p-4 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white">Annotated Frame Snapshot</h3>
+        <button id="btn-close-still-modal" type="button" class="min-h-[36px] min-w-[36px] rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">✕</button>
+      </div>
+      <img id="still-preview-img" alt="Annotated Shot Put Still" class="w-full max-h-[55vh] object-contain rounded-xl bg-black border border-slate-800" />
+      <p class="text-[11px] text-slate-400">Saved to your Downloads folder (or long-press image above to save directly to Gallery).</p>
+    </div>
+  </div>
+
+  <script>
+    window.onload = function () {
+      // =========================================================================
+      // 1. STATE & CONSTANTS
+      // =========================================================================
+      const PHASE_PRESETS = {
+        glide: [
+          { label: 'Unseat', color: '#38bdf8' },
+          { label: 'Drive', color: '#f59e0b' },
+          { label: 'Power Pos', color: '#10b981' },
+          { label: 'Release', color: '#f43f5e' },
+          { label: 'Reverse', color: '#a78bfa' }
+        ],
+        spin: [
+          { label: 'Entry', color: '#38bdf8' },
+          { label: 'Sweep', color: '#f59e0b' },
+          { label: 'Airborne', color: '#fb923c' },
+          { label: 'Power Pos', color: '#10b981' },
+          { label: 'Release', color: '#f43f5e' }
+        ]
+      };
+
+      const state = {
+        mode: 'glide',
+        sourceType: 'none', // 'none' | 'video' | 'demo'
+        isPlaying: false,
+        playbackRate: 1.0,
+        fpsStep: 60,
+        currentTime: 0,
+        duration: 0,
+        demoDuration: 3.2,
+        lastFramePerf: 0,
+
+        // Phase Tags: { id, label, time, color, mode }
+        tags: [],
+        tagWindowSec: 0.018, // Exact Frame (±1/60s)
+        linkToAutoTag: true,
+
+        // Reference Guides (Normalized 0..1 coordinates inside media rect)
+        guides: {
+          grid: false,
+          plumb: false,
+          plumbX: 0.52,
+          hip: false,
+          hipY: 0.56,
+          release: false,
+          releaseOrigin: { x: 0.48, y: 0.44 },
+          releaseAngleDeg: 40,
+          releaseDir: 1, // 1 = right, -1 = left
+          releaseLen: 0.28
+        },
+
+        // Drawing Tools & Shapes
+        activeTool: 'move',
+        shapes: [], // { id, type: 'angle'|'line'|'circle'|'pen', points: [{x,y}], label?, color, tagId?, labelOffset?: {dx,dy} }
+        draftShape: null,
+        selectedShapeIndex: -1,
+        draggingTarget: null,
+
+        // AI Pose
+        aiSide: 'right',
+        poseLandmarker: null,
+        poseLoading: false,
+
+        // Video Export
+        exportSpeed: 0.25,
+        exportCancelRequested: false,
+        exportedBlob: null
+      };
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const stageContainer = document.getElementById('stage-container');
+      const videoPlayer = document.getElementById('video-player');
+      const overlayCanvas = document.getElementById('overlay-canvas');
+      const ctx = overlayCanvas.getContext('2d');
+      const emptyState = document.getElementById('empty-state');
+
+      const timelineScrubber = document.getElementById('timeline-scrubber');
+      const timelinePinsLayer = document.getElementById('timeline-pins-layer');
+      const timeCurrentEl = document.getElementById('time-current');
+      const timeTotalEl = document.getElementById('time-total');
+
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const phasePresetsRow = document.getElementById('phase-presets-row');
+      const savedTagsRow = document.getElementById('saved-tags-row');
+      const activeTagBadge = document.getElementById('active-tag-badge');
+      const toolInstruction = document.getElementById('tool-instruction');
+
+      // =========================================================================
+      // 3. TOAST & NETWORK STATUS HELPERS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg, type = 'info') {
+        const banner = document.getElementById('toast-banner');
+        const text = document.getElementById('toast-text');
+        const dot = document.getElementById('toast-dot');
+        text.textContent = msg;
+        dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+          type === 'error' ? 'bg-rose-400' :
+          type === 'success' ? 'bg-emerald-400' : 'bg-amber-400'
+        );
+        banner.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+      }
+
+      function updateNetworkBadge() {
+        const dot = document.getElementById('net-status-dot');
+        const label = document.getElementById('net-status-label');
+        if (navigator.onLine) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0 inline-block ring-2 ring-emerald-400/30';
+          label.textContent = 'Ready • Local Video + AI Pose';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0 inline-block ring-2 ring-amber-400/30';
+          label.textContent = 'Offline Mode • Manual Tools Ready';
+        }
+      }
+      window.addEventListener('online', updateNetworkBadge);
+      window.addEventListener('offline', updateNetworkBadge);
+      updateNetworkBadge();
+
+      // =========================================================================
+      // 4. CANVAS SIZING & COORDINATE TRANSFORMS
+      // =========================================================================
+      function resizeCanvas() {
+        const rect = stageContainer.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        overlayCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+        overlayCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+        renderOverlay();
+      }
+
+      const resizeObserver = new ResizeObserver(() => resizeCanvas());
+      resizeObserver.observe(stageContainer);
+      window.addEventListener('resize', resizeCanvas);
+
+      // Compute fitted media rectangle inside the canvas (preserving aspect ratio)
+      function getMediaRect(targetW = overlayCanvas.width, targetH = overlayCanvas.height) {
+        let mediaW = 1280;
+        let mediaH = 720;
+        if (state.sourceType === 'video' && videoPlayer.videoWidth > 0 && videoPlayer.videoHeight > 0) {
+          mediaW = videoPlayer.videoWidth;
+          mediaH = videoPlayer.videoHeight;
+        }
+        const scale = Math.min(targetW / mediaW, targetH / mediaH);
+        const w = mediaW * scale;
+        const h = mediaH * scale;
+        const x = (targetW - w) * 0.5;
+        const y = (targetH - h) * 0.5;
+        return { x, y, w, h, mediaW, mediaH };
+      }
+
+      function normToCanvas(pt, rect) {
+        return {
+          x: rect.x + pt.x * rect.w,
+          y: rect.y + pt.y * rect.h
+        };
+      }
+
+      function canvasToNorm(cx, cy, rect) {
+        return {
+          x: Math.max(0, Math.min(1, (cx - rect.x) / Math.max(1, rect.w))),
+          y: Math.max(0, Math.min(1, (cy - rect.y) / Math.max(1, rect.h)))
+        };
+      }
+
+      function computeAngleDeg(p1, vertex, p3, rect) {
+        const a = normToCanvas(p1, rect);
+        const b = normToCanvas(vertex, rect);
+        const c = normToCanvas(p3, rect);
+        const v1x = a.x - b.x;
+        const v1y = a.y - b.y;
+        const v2x = c.x - b.x;
+        const v2y = c.y - b.y;
+        const mag1 = Math.hypot(v1x, v1y);
+        const mag2 = Math.hypot(v2x, v2y);
+        if (mag1 < 1e-4 || mag2 < 1e-4) return 0;
+        const cosTheta = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (mag1 * mag2)));
+        return Math.round((Math.acos(cosTheta) * 180) / Math.PI);
+      }
+
+      function getReleaseTipNorm() {
+        const rad = (state.guides.releaseAngleDeg * Math.PI) / 180;
+        const len = state.guides.releaseLen;
+        return {
+          x: Math.max(0.02, Math.min(0.98, state.guides.releaseOrigin.x + Math.cos(rad) * len * state.guides.releaseDir)),
+          y: Math.max(0.02, Math.min(0.98, state.guides.releaseOrigin.y - Math.sin(rad) * len))
+        };
+      }
+
+      function getAngleBadgeCanvasPos(shape, rect, dpr) {
+        const v = normToCanvas(shape.points[1], rect);
+        const offset = shape.labelOffset || { dx: 0.05, dy: -0.05 };
+        return {
+          x: v.x + offset.dx * rect.w,
+          y: v.y + offset.dy * rect.h
+        };
+      }
+
+      // =========================================================================
+      // 5. SYNTHETIC BIOMECHANICAL DEMO THROW RENDERER (GLIDE & SPIN)
+      // =========================================================================
+      function getDemoJoints(progress, mode) {
+        // Returns normalized joint coordinates (0..1) for a side-view shot put throw
+        const p = Math.max(0, Math.min(1, progress));
+        if (mode === 'spin') {
+          // Rotational shot put kinematic sequence
+          const hipX = 0.24 + p * 0.44;
+          const dip = Math.sin(p * Math.PI * 2) * 0.03;
+          const hipY = 0.56 + dip - (p > 0.72 ? (p - 0.72) * 0.22 : 0);
+          const torsoLean = p < 0.7 ? 0.03 : -0.05 * ((p - 0.7) / 0.3);
+          const shoulder = { x: hipX + torsoLean, y: hipY - 0.19 };
+          const head = { x: shoulder.x + torsoLean * 0.6, y: shoulder.y - 0.08 };
+          const sweepPhase = Math.sin(p * Math.PI * 3);
+          const rKnee = { x: hipX + 0.04 + sweepPhase * 0.03, y: hipY + 0.13 };
+          const rAnkle = { x: rKnee.x - 0.02, y: 0.83 };
+          const lKnee = { x: hipX - 0.05 - sweepPhase * 0.04, y: hipY + 0.12 };
+          const lAnkle = { x: lKnee.x - 0.04, y: p > 0.25 && p < 0.55 ? 0.76 : 0.83 };
+          const ext = p > 0.74 ? Math.min(1, (p - 0.74) / 0.2) : 0;
+          const rElbow = { x: shoulder.x + 0.03 + ext * 0.09, y: shoulder.y - 0.02 - ext * 0.09 };
+          const rWrist = { x: shoulder.x + 0.02 + ext * 0.18, y: shoulder.y - 0.05 - ext * 0.17 };
+          const shotPos = p > 0.88
+            ? { x: rWrist.x + (p - 0.88) * 1.4, y: rWrist.y - (p - 0.88) * 1.15 }
+            : { x: rWrist.x + 0.01, y: rWrist.y - 0.01 };
+          return {
+            head,
+            shoulder,
+            hip: { x: hipX, y: hipY },
+            rKnee, rAnkle,
+            lKnee, lAnkle,
+            rElbow, rWrist,
+            shotPos
+          };
+        } else {
+          // Linear Glide shot put kinematic sequence
+          let hipX, hipY, torsoLean, ext;
+          if (p < 0.25) {
+            // Unseat / T-position at back of ring
+            const t = p / 0.25;
+            hipX = 0.22 + t * 0.04;
+            hipY = 0.55 + t * 0.06;
+            torsoLean = -0.08 - t * 0.05;
+            ext = 0;
+          } else if (p < 0.62) {
+            // Low drive across circle into power position
+            const t = (p - 0.25) / 0.37;
+            hipX = 0.26 + t * 0.32;
+            hipY = 0.61 - t * 0.03;
+            torsoLean = -0.13 + t * 0.06;
+            ext = 0;
+          } else if (p < 0.82) {
+            // Power position torque & block
+            const t = (p - 0.62) / 0.2;
+            hipX = 0.58 + t * 0.07;
+            hipY = 0.58 - t * 0.06;
+            torsoLean = -0.07 + t * 0.11;
+            ext = t * 0.35;
+          } else {
+            // Explosive delivery & release
+            const t = (p - 0.82) / 0.18;
+            hipX = 0.65 + t * 0.04;
+            hipY = 0.52 - t * 0.04;
+            torsoLean = 0.04 + t * 0.05;
+            ext = 0.35 + t * 0.65;
+          }
+          const shoulder = { x: hipX + torsoLean, y: hipY - 0.19 };
+          const head = { x: shoulder.x + torsoLean * 0.5, y: shoulder.y - 0.08 };
+          const rKnee = { x: hipX + 0.03, y: hipY + 0.13 };
+          const rAnkle = { x: hipX + 0.01, y: 0.83 };
+          const lKnee = { x: hipX + (p < 0.55 ? -0.08 : 0.09), y: hipY + 0.12 };
+          const lAnkle = { x: lKnee.x + (p < 0.55 ? -0.05 : 0.05), y: p > 0.25 && p < 0.58 ? 0.77 : 0.83 };
+          const rElbow = { x: shoulder.x + 0.01 + ext * 0.1, y: shoulder.y - 0.01 - ext * 0.09 };
+          const rWrist = { x: shoulder.x + 0.02 + ext * 0.19, y: shoulder.y - 0.04 - ext * 0.18 };
+          const shotPos = p > 0.88
+            ? { x: rWrist.x + (p - 0.88) * 1.45, y: rWrist.y - (p - 0.88) * 1.2 }
+            : { x: rWrist.x + 0.012, y: rWrist.y - 0.012 };
+          return {
+            head,
+            shoulder,
+            hip: { x: hipX, y: hipY },
+            rKnee, rAnkle,
+            lKnee, lAnkle,
+            rElbow, rWrist,
+            shotPos
+          };
+        }
+      }
+
+      function drawDemoFrameOntoContext(targetCtx, rect) {
+        // Indoor track & field throwing cage backdrop
+        const bgGrad = targetCtx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+        bgGrad.addColorStop(0, '#111827');
+        bgGrad.addColorStop(0.78, '#1e293b');
+        bgGrad.addColorStop(0.78, '#0f172a');
+        bgGrad.addColorStop(1, '#090d16');
+        targetCtx.fillStyle = bgGrad;
+        targetCtx.fillRect(rect.x, rect.y, rect.w, rect.h);
+
+        // Throwing circle & toeboard
+        const circleY = rect.y + rect.h * 0.84;
+        targetCtx.strokeStyle = '#64748b';
+        targetCtx.lineWidth = Math.max(2, rect.w * 0.003);
+        targetCtx.beginPath();
+        targetCtx.moveTo(rect.x + rect.w * 0.12, circleY);
+        targetCtx.lineTo(rect.x + rect.w * 0.88, circleY);
+        targetCtx.stroke();
+
+        // Toeboard at front of circle
+        targetCtx.fillStyle = '#e2e8f0';
+        targetCtx.fillRect(rect.x + rect.w * 0.72, circleY - rect.h * 0.025, rect.w * 0.025, rect.h * 0.025);
+
+        const progress = state.duration > 0 ? state.currentTime / state.duration : 0;
+        const j = getDemoJoints(progress, state.mode);
+
+        const pt = (p) => normToCanvas(p, rect);
+        const lineW = Math.max(4, rect.w * 0.007);
+
+        // Back/Lead Leg
+        targetCtx.strokeStyle = '#64748b';
+        targetCtx.lineWidth = lineW;
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath();
+        targetCtx.moveTo(pt(j.hip).x, pt(j.hip).y);
+        targetCtx.lineTo(pt(j.lKnee).x, pt(j.lKnee).y);
+        targetCtx.lineTo(pt(j.lAnkle).x, pt(j.lAnkle).y);
+        targetCtx.stroke();
+
+        // Drive/Power Leg
+        targetCtx.strokeStyle = '#cbd5e1';
+        targetCtx.beginPath();
+        targetCtx.moveTo(pt(j.hip).x, pt(j.hip).y);
+        targetCtx.lineTo(pt(j.rKnee).x, pt(j.rKnee).y);
+        targetCtx.lineTo(pt(j.rAnkle).x, pt(j.rAnkle).y);
+        targetCtx.stroke();
+
+        // Torso
+        targetCtx.strokeStyle = '#f8fafc';
+        targetCtx.lineWidth = lineW * 1.25;
+        targetCtx.beginPath();
+        targetCtx.moveTo(pt(j.hip).x, pt(j.hip).y);
+        targetCtx.lineTo(pt(j.shoulder).x, pt(j.shoulder).y);
+        targetCtx.stroke();
+
+        // Throwing Arm
+        targetCtx.strokeStyle = '#38bdf8';
+        targetCtx.lineWidth = lineW * 0.95;
+        targetCtx.beginPath();
+        targetCtx.moveTo(pt(j.shoulder).x, pt(j.shoulder).y);
+        targetCtx.lineTo(pt(j.rElbow).x, pt(j.rElbow).y);
+        targetCtx.lineTo(pt(j.rWrist).x, pt(j.rWrist).y);
+        targetCtx.stroke();
+
+        // Head
+        const hPos = pt(j.head);
+        targetCtx.fillStyle = '#e2e8f0';
+        targetCtx.beginPath();
+        targetCtx.arc(hPos.x, hPos.y, Math.max(8, rect.w * 0.022), 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Shot Put Implement
+        const sPos = pt(j.shotPos);
+        targetCtx.fillStyle = '#f59e0b';
+        targetCtx.beginPath();
+        targetCtx.arc(sPos.x, sPos.y, Math.max(6, rect.w * 0.015), 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Subtle Demo Watermark
+        targetCtx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+        targetCtx.font = `700 ${Math.max(11, Math.round(rect.w * 0.015))}px Inter, sans-serif`;
+        targetCtx.fillText(`DEMO THROW • ${state.mode.toUpperCase()}`, rect.x + 14, rect.y + rect.h - 14);
+      }
+
+      // =========================================================================
+      // 6. OVERLAY RENDERING ENGINE (GUIDES, SHAPES, DRAGGABLE ANGLE BADGES)
+      // =========================================================================
+      function getTagById(id) {
+        return state.tags.find((t) => t.id === id) || null;
+      }
+
+      function getActiveTagAtTime(timeSec) {
+        if (state.tags.length === 0) return null;
+        let closest = null;
+        let minDiff = Infinity;
+        for (const tag of state.tags) {
+          if (tag.mode !== state.mode) continue;
+          const diff = Math.abs(tag.time - timeSec);
+          if (diff <= state.tagWindowSec && diff < minDiff) {
+            minDiff = diff;
+            closest = tag;
+          }
+        }
+        return closest;
+      }
+
+      function isShapeVisibleAtTime(shape, timeSec) {
+        if (!shape.tagId) return true; // Global shape
+        const tag = getTagById(shape.tagId);
+        if (!tag) return true;
+        if (state.tagWindowSec >= 9000) return true; // Show All Tags
+        return Math.abs(tag.time - timeSec) <= state.tagWindowSec;
+      }
+
+      function drawPillLabel(targetCtx, text, cx, cy, bgColor, textColor, dpr, showGrip = false) {
+        const fontSize = Math.max(12, Math.round(13 * dpr));
+        targetCtx.font = `800 ${fontSize}px Inter, sans-serif`;
+        const fullText = showGrip ? `⋮⋮ ${text}` : text;
+        const metrics = targetCtx.measureText(fullText);
+        const padX = 9 * dpr;
+        const padY = 5 * dpr;
+        const w = metrics.width + padX * 2;
+        const h = fontSize + padY * 2;
+        const rx = cx - w * 0.5;
+        const ry = cy - h * 0.5;
+        const radius = 8 * dpr;
+
+        targetCtx.save();
+        targetCtx.fillStyle = bgColor;
+        targetCtx.beginPath();
+        targetCtx.roundRect(rx, ry, w, h, radius);
+        targetCtx.fill();
+
+        targetCtx.strokeStyle = 'rgba(255,255,255,0.25)';
+        targetCtx.lineWidth = 1.2 * dpr;
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = textColor;
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'middle';
+        targetCtx.fillText(fullText, cx, cy + 0.5 * dpr);
+        targetCtx.restore();
+
+        return { rx, ry, w, h };
+      }
+
+      function drawAnnotationsOntoContext(targetCtx, rect, dpr, timeSec, interactive = true) {
+        // 1. REFERENCE GUIDES
+        if (state.guides.grid) {
+          targetCtx.save();
+          targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+          targetCtx.lineWidth = 1 * dpr;
+          for (let i = 1; i <= 5; i++) {
+            const gx = rect.x + (rect.w * i) / 6;
+            const gy = rect.y + (rect.h * i) / 6;
+            targetCtx.beginPath();
+            targetCtx.moveTo(gx, rect.y);
+            targetCtx.lineTo(gx, rect.y + rect.h);
+            targetCtx.stroke();
+
+            targetCtx.beginPath();
+            targetCtx.moveTo(rect.x, gy);
+            targetCtx.lineTo(rect.x + rect.w, gy);
+            targetCtx.stroke();
+          }
+          targetCtx.restore();
+        }
+
+        if (state.guides.plumb) {
+          const px = rect.x + state.guides.plumbX * rect.w;
+          targetCtx.save();
+          targetCtx.strokeStyle = '#38bdf8';
+          targetCtx.lineWidth = 2 * dpr;
+          targetCtx.setLineDash([7 * dpr, 5 * dpr]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(px, rect.y);
+          targetCtx.lineTo(px, rect.y + rect.h);
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+
+          if (interactive) {
+            targetCtx.fillStyle = '#38bdf8';
+            targetCtx.beginPath();
+            targetCtx.arc(px, rect.y + 18 * dpr, 10 * dpr, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.strokeStyle = '#0B0F17';
+            targetCtx.lineWidth = 2 * dpr;
+            targetCtx.stroke();
+          }
+          targetCtx.restore();
+        }
+
+        if (state.guides.hip) {
+          const hy = rect.y + state.guides.hipY * rect.h;
+          targetCtx.save();
+          targetCtx.strokeStyle = '#10b981';
+          targetCtx.lineWidth = 2 * dpr;
+          targetCtx.setLineDash([7 * dpr, 5 * dpr]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(rect.x, hy);
+          targetCtx.lineTo(rect.x + rect.w, hy);
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+
+          if (interactive) {
+            targetCtx.fillStyle = '#10b981';
+            targetCtx.beginPath();
+            targetCtx.arc(rect.x + 18 * dpr, hy, 10 * dpr, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.strokeStyle = '#0B0F17';
+            targetCtx.lineWidth = 2 * dpr;
+            targetCtx.stroke();
+          }
+          targetCtx.restore();
+        }
+
+        if (state.guides.release) {
+          const oCanvas = normToCanvas(state.guides.releaseOrigin, rect);
+          const tipCanvas = normToCanvas(getReleaseTipNorm(), rect);
+          const horizEndX = oCanvas.x + state.guides.releaseDir * Math.max(70 * dpr, Math.abs(tipCanvas.x - oCanvas.x));
+
+          targetCtx.save();
+          // Horizontal baseline reference
+          targetCtx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+          targetCtx.lineWidth = 1.5 * dpr;
+          targetCtx.setLineDash([4 * dpr, 4 * dpr]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(oCanvas.x, oCanvas.y);
+          targetCtx.lineTo(horizEndX, oCanvas.y);
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+
+          // Launch trajectory ray
+          targetCtx.strokeStyle = '#f43f5e';
+          targetCtx.lineWidth = 3 * dpr;
+          targetCtx.beginPath();
+          targetCtx.moveTo(oCanvas.x, oCanvas.y);
+          targetCtx.lineTo(tipCanvas.x, tipCanvas.y);
+          targetCtx.stroke();
+
+          // Angle arc
+          const arcR = 28 * dpr;
+          targetCtx.beginPath();
+          if (state.guides.releaseDir === 1) {
+            targetCtx.arc(oCanvas.x, oCanvas.y, arcR, -(state.guides.releaseAngleDeg * Math.PI) / 180, 0);
+          } else {
+            targetCtx.arc(oCanvas.x, oCanvas.y, arcR, Math.PI, Math.PI + (state.guides.releaseAngleDeg * Math.PI) / 180);
+          }
+          targetCtx.stroke();
+
+          if (interactive) {
+            // Origin Handle
+            targetCtx.fillStyle = '#f43f5e';
+            targetCtx.beginPath();
+            targetCtx.arc(oCanvas.x, oCanvas.y, 10 * dpr, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.strokeStyle = '#0B0F17';
+            targetCtx.lineWidth = 2 * dpr;
+            targetCtx.stroke();
+
+            // Tip Handle
+            targetCtx.fillStyle = '#fb7185';
+            targetCtx.beginPath();
+            targetCtx.arc(tipCanvas.x, tipCanvas.y, 10 * dpr, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.stroke();
+          }
+
+          drawPillLabel(
+            targetCtx,
+            `REL ${state.guides.releaseAngleDeg}°`,
+            tipCanvas.x,
+            tipCanvas.y - 22 * dpr,
+            'rgba(244, 63, 94, 0.92)',
+            '#ffffff',
+            dpr,
+            false
+          );
+          targetCtx.restore();
+        }
+
+        // 2. SHAPES & ANGLES (FILTERED BY TAG WINDOW)
+        const allShapes = state.draftShape ? [...state.shapes, state.draftShape] : state.shapes;
+        allShapes.forEach((shape, idx) => {
+          const isDraft = state.draftShape && idx === allShapes.length - 1;
+          if (!isDraft && !isShapeVisibleAtTime(shape, timeSec)) return;
+
+          const color = shape.color || '#f59e0b';
+          targetCtx.save();
+          targetCtx.strokeStyle = color;
+          targetCtx.lineWidth = 3 * dpr;
+          targetCtx.lineCap = 'round';
+          targetCtx.lineJoin = 'round';
+
+          if (shape.type === 'line' && shape.points.length >= 2) {
+            const p1 = normToCanvas(shape.points[0], rect);
+            const p2 = normToCanvas(shape.points[1], rect);
+            targetCtx.beginPath();
+            targetCtx.moveTo(p1.x, p1.y);
+            targetCtx.lineTo(p2.x, p2.y);
+            targetCtx.stroke();
+
+            if (interactive) {
+              [p1, p2].forEach((pt) => {
+                targetCtx.fillStyle = color;
+                targetCtx.beginPath();
+                targetCtx.arc(pt.x, pt.y, 9 * dpr, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.strokeStyle = '#0B0F17';
+                targetCtx.lineWidth = 2 * dpr;
+                targetCtx.stroke();
+              });
+            }
+          } else if (shape.type === 'circle' && shape.points.length >= 2) {
+            const c = normToCanvas(shape.points[0], rect);
+            const edge = normToCanvas(shape.points[1], rect);
+            const r = Math.hypot(edge.x - c.x, edge.y - c.y);
+            targetCtx.beginPath();
+            targetCtx.arc(c.x, c.y, r, 0, Math.PI * 2);
+            targetCtx.stroke();
+
+            if (interactive) {
+              [c, edge].forEach((pt) => {
+                targetCtx.fillStyle = color;
+                targetCtx.beginPath();
+                targetCtx.arc(pt.x, pt.y, 9 * dpr, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.strokeStyle = '#0B0F17';
+                targetCtx.lineWidth = 2 * dpr;
+                targetCtx.stroke();
+              });
+            }
+          } else if (shape.type === 'pen' && shape.points.length >= 2) {
+            targetCtx.beginPath();
+            shape.points.forEach((p, i) => {
+              const cp = normToCanvas(p, rect);
+              if (i === 0) targetCtx.moveTo(cp.x, cp.y);
+              else targetCtx.lineTo(cp.x, cp.y);
+            });
+            targetCtx.stroke();
+          } else if (shape.type === 'angle') {
+            const ptsCanvas = shape.points.map((p) => normToCanvas(p, rect));
+            if (ptsCanvas.length >= 2) {
+              targetCtx.beginPath();
+              targetCtx.moveTo(ptsCanvas[0].x, ptsCanvas[0].y);
+              targetCtx.lineTo(ptsCanvas[1].x, ptsCanvas[1].y);
+              if (ptsCanvas.length >= 3) {
+                targetCtx.lineTo(ptsCanvas[2].x, ptsCanvas[2].y);
+              }
+              targetCtx.stroke();
+            }
+
+            if (interactive) {
+              ptsCanvas.forEach((pt, pIdx) => {
+                targetCtx.fillStyle = pIdx === 1 ? '#ffffff' : color;
+                targetCtx.beginPath();
+                targetCtx.arc(pt.x, pt.y, 10 * dpr, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.strokeStyle = '#0B0F17';
+                targetCtx.lineWidth = 2.2 * dpr;
+                targetCtx.stroke();
+              });
+            }
+
+            if (ptsCanvas.length === 3) {
+              const deg = computeAngleDeg(shape.points[0], shape.points[1], shape.points[2], rect);
+              const v = ptsCanvas[1];
+              const badgePos = getAngleBadgeCanvasPos(shape, rect, dpr);
+
+              // Dashed leader line connecting joint vertex to draggable readout pill
+              targetCtx.save();
+              targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+              targetCtx.lineWidth = 1.4 * dpr;
+              targetCtx.setLineDash([4 * dpr, 4 * dpr]);
+              targetCtx.beginPath();
+              targetCtx.moveTo(v.x, v.y);
+              targetCtx.lineTo(badgePos.x, badgePos.y);
+              targetCtx.stroke();
+              targetCtx.restore();
+
+              const labelPrefix = shape.label ? `${shape.label}: ` : '';
+              drawPillLabel(
+                targetCtx,
+                `${labelPrefix}${deg}°`,
+                badgePos.x,
+                badgePos.y,
+                'rgba(15, 23, 42, 0.92)',
+                color,
+                dpr,
+                interactive
+              );
+            }
+          }
+          targetCtx.restore();
+        });
+
+        // 3. ACTIVE PHASE TAG WATERMARK BADGE
+        const activeTag = getActiveTagAtTime(timeSec);
+        if (activeTag) {
+          drawPillLabel(
+            targetCtx,
+            `PHASE • ${activeTag.label.toUpperCase()}`,
+            rect.x + rect.w - 86 * dpr,
+            rect.y + 24 * dpr,
+            'rgba(15, 23, 42, 0.9)',
+            activeTag.color,
+            dpr,
+            false
+          );
+        }
+      }
+
+      function renderOverlay() {
+        const w = overlayCanvas.width;
+        const h = overlayCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        if (state.sourceType === 'none') return;
+
+        const rect = getMediaRect(w, h);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        if (state.sourceType === 'demo') {
+          drawDemoFrameOntoContext(ctx, rect);
+        }
+
+        drawAnnotationsOntoContext(ctx, rect, dpr, state.currentTime, true);
+      }
+
+      // =========================================================================
+      // 7. POINTER & TOUCH HIT-TESTING (HANDLES, GUIDES, DRAGGABLE ANGLE PILLS)
+      // =========================================================================
+      function findHitTarget(cx, cy, rect, dpr) {
+        const hitRadius = 24 * dpr;
+
+        // 1. Check Draggable Angle Readout Pills first (top priority for readability)
+        for (let i = state.shapes.length - 1; i >= 0; i--) {
+          const shape = state.shapes[i];
+          if (shape.type !== 'angle' || shape.points.length < 3) continue;
+          if (!isShapeVisibleAtTime(shape, state.currentTime)) continue;
+          const badgePos = getAngleBadgeCanvasPos(shape, rect, dpr);
+          if (Math.abs(cx - badgePos.x) <= 46 * dpr && Math.abs(cy - badgePos.y) <= 20 * dpr) {
+            return { type: 'angleBadge', shapeIndex: i };
+          }
+        }
+
+        // 2. Check Shape Vertices / Endpoints
+        for (let i = state.shapes.length - 1; i >= 0; i--) {
+          const shape = state.shapes[i];
+          if (shape.type === 'pen') continue;
+          if (!isShapeVisibleAtTime(shape, state.currentTime)) continue;
+          for (let pIdx = 0; pIdx < shape.points.length; pIdx++) {
+            const pt = normToCanvas(shape.points[pIdx], rect);
+            if (Math.hypot(cx - pt.x, cy - pt.y) <= hitRadius) {
+              return { type: 'shapePoint', shapeIndex: i, pointIndex: pIdx };
+            }
+          }
+        }
+
+        // 3. Check Reference Guide Handles
+        if (state.guides.release) {
+          const o = normToCanvas(state.guides.releaseOrigin, rect);
+          const tip = normToCanvas(getReleaseTipNorm(), rect);
+          if (Math.hypot(cx - tip.x, cy - tip.y) <= hitRadius) {
+            return { type: 'releaseTip' };
+          }
+          if (Math.hypot(cx - o.x, cy - o.y) <= hitRadius) {
+            return { type: 'releaseOrigin' };
+          }
+        }
+
+        if (state.guides.plumb) {
+          const px = rect.x + state.guides.plumbX * rect.w;
+          if (Math.abs(cx - px) <= hitRadius) {
+            return { type: 'plumb' };
+          }
+        }
+
+        if (state.guides.hip) {
+          const hy = rect.y + state.guides.hipY * rect.h;
+          if (Math.abs(cy - hy) <= hitRadius) {
+            return { type: 'hip' };
+          }
+        }
+
+        return null;
+      }
+
+      function getCanvasCoordsFromClient(clientX, clientY) {
+        const bounds = overlayCanvas.getBoundingClientRect();
+        const scaleX = overlayCanvas.width / Math.max(1, bounds.width);
+        const scaleY = overlayCanvas.height / Math.max(1, bounds.height);
+        return {
+          cx: (clientX - bounds.left) * scaleX,
+          cy: (clientY - bounds.top) * scaleY
+        };
+      }
+
+      function getCanvasCoordsFromEvent(e) {
+        return getCanvasCoordsFromClient(e.clientX, e.clientY);
+      }
+
+      // Allow vertical page scrolling over the canvas on mobile unless touching a handle or drawing
+      overlayCanvas.addEventListener('touchstart', (e) => {
+        if (state.sourceType === 'none' || !e.touches || e.touches.length === 0) return;
+        if (e.touches.length > 1) return;
+
+        if (state.activeTool !== 'move') {
+          e.preventDefault();
+          return;
+        }
+
+        const touch = e.touches[0];
+        const { cx, cy } = getCanvasCoordsFromClient(touch.clientX, touch.clientY);
+        const rect = getMediaRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const hit = findHitTarget(cx, cy, rect, dpr);
+        if (hit) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      overlayCanvas.addEventListener('pointerdown', (e) => {
+        if (state.sourceType === 'none') return;
+
+        const { cx, cy } = getCanvasCoordsFromEvent(e);
+        const rect = getMediaRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const norm = canvasToNorm(cx, cy, rect);
+
+        const hit = findHitTarget(cx, cy, rect, dpr);
+        if (state.activeTool === 'move' || (state.activeTool === 'angle' && !state.draftShape && hit && (hit.type === 'angleBadge' || hit.type === 'shapePoint'))) {
+          if (hit) {
+            e.preventDefault();
+            overlayCanvas.setPointerCapture(e.pointerId);
+            if (typeof hit.shapeIndex === 'number') {
+              state.selectedShapeIndex = hit.shapeIndex;
+            }
+            state.draggingTarget = { ...hit, lastNorm: norm };
+          } else if (state.selectedShapeIndex !== -1) {
+            state.selectedShapeIndex = -1;
+          }
+          renderOverlay();
+          return;
+        }
+
+        e.preventDefault();
+        overlayCanvas.setPointerCapture(e.pointerId);
+        if (state.isPlaying) setPlaying(false);
+
+        const activeTag = state.linkToAutoTag ? getActiveTagAtTime(state.currentTime) : null;
+        const linkedTagId = activeTag ? activeTag.id : null;
+
+        if (state.activeTool === 'angle') {
+          if (!state.draftShape) {
+            state.draftShape = {
+              id: Date.now() + Math.random(),
+              type: 'angle',
+              points: [norm],
+              color: '#f59e0b',
+              tagId: linkedTagId,
+              labelOffset: { dx: 0.05, dy: -0.06 }
+            };
+          } else {
+            state.draftShape.points.push(norm);
+            if (state.draftShape.points.length === 3) {
+              state.shapes.push(state.draftShape);
+              state.draftShape = null;
+              if (linkedTagId && activeTag) {
+                showToast(`Angle linked to "${activeTag.label}"`, 'success');
+              }
+            }
+          }
+        } else if (state.activeTool === 'line') {
+          state.draftShape = {
+            id: Date.now() + Math.random(),
+            type: 'line',
+            points: [norm, norm],
+            color: '#38bdf8',
+            tagId: linkedTagId
+          };
+        } else if (state.activeTool === 'circle') {
+          state.draftShape = {
+            id: Date.now() + Math.random(),
+            type: 'circle',
+            points: [norm, norm],
+            color: '#10b981',
+            tagId: linkedTagId
+          };
+        } else if (state.activeTool === 'pen') {
+          state.draftShape = {
+            id: Date.now() + Math.random(),
+            type: 'pen',
+            points: [norm],
+            color: '#fb7185',
+            tagId: linkedTagId
+          };
+        }
+
+        renderOverlay();
+      });
+
+      overlayCanvas.addEventListener('pointermove', (e) => {
+        if (state.sourceType === 'none') return;
+        const { cx, cy } = getCanvasCoordsFromEvent(e);
+        const rect = getMediaRect();
+        const norm = canvasToNorm(cx, cy, rect);
+
+        if (state.draggingTarget) {
+          e.preventDefault();
+          const t = state.draggingTarget;
+          if (t.type === 'angleBadge') {
+            const shape = state.shapes[t.shapeIndex];
+            if (shape && shape.points.length >= 2) {
+              const vertex = shape.points[1];
+              shape.labelOffset = {
+                dx: Math.max(-0.4, Math.min(0.4, norm.x - vertex.x)),
+                dy: Math.max(-0.4, Math.min(0.4, norm.y - vertex.y))
+              };
+            }
+          } else if (t.type === 'shapePoint') {
+            const shape = state.shapes[t.shapeIndex];
+            if (shape && shape.points[t.pointIndex]) {
+              shape.points[t.pointIndex] = norm;
+            }
+          } else if (t.type === 'plumb') {
+            state.guides.plumbX = norm.x;
+          } else if (t.type === 'hip') {
+            state.guides.hipY = norm.y;
+          } else if (t.type === 'releaseOrigin') {
+            state.guides.releaseOrigin = norm;
+          } else if (t.type === 'releaseTip') {
+            const dx = (norm.x - state.guides.releaseOrigin.x) * rect.w;
+            const dy = (state.guides.releaseOrigin.y - norm.y) * rect.h;
+            state.guides.releaseDir = dx >= 0 ? 1 : -1;
+            const rawDeg = Math.round((Math.atan2(Math.max(0, dy), Math.abs(dx)) * 180) / Math.PI);
+            state.guides.releaseAngleDeg = Math.max(5, Math.min(80, rawDeg));
+          }
+          renderOverlay();
+          return;
+        }
+
+        if (state.draftShape) {
+          e.preventDefault();
+          if (state.draftShape.type === 'line' || state.draftShape.type === 'circle') {
+            state.draftShape.points[1] = norm;
+          } else if (state.draftShape.type === 'pen') {
+            state.draftShape.points.push(norm);
+          }
+          renderOverlay();
+        }
+      });
+
+      function finishPointerAction(e) {
+        if (state.draggingTarget) {
+          state.draggingTarget = null;
+          renderOverlay();
+        }
+        if (state.draftShape && state.draftShape.type !== 'angle') {
+          if (state.draftShape.points.length >= 2) {
+            state.shapes.push(state.draftShape);
+          }
+          state.draftShape = null;
+          renderOverlay();
+        }
+      }
+      overlayCanvas.addEventListener('pointerup', finishPointerAction);
+      overlayCanvas.addEventListener('pointercancel', finishPointerAction);
+
+      // =========================================================================
+      // 8. PLAYBACK, SCRUBBING & FRAME STEPPING
+      // =========================================================================
+      function updateTimeUI() {
+        const cur = Math.max(0, state.currentTime);
+        const dur = Math.max(0, state.duration);
+        timeCurrentEl.textContent = `${cur.toFixed(2)}s`;
+        timeTotalEl.textContent = `${dur.toFixed(2)}s`;
+        if (dur > 0) {
+          timelineScrubber.value = Math.round((cur / dur) * 1000);
+        } else {
+          timelineScrubber.value = 0;
+        }
+
+        const activeTag = getActiveTagAtTime(cur);
+        if (activeTag) {
+          activeTagBadge.textContent = `Tag: ${activeTag.label}`;
+          activeTagBadge.classList.remove('hidden');
+        } else {
+          activeTagBadge.classList.add('hidden');
+        }
+      }
+
+      function seekToTime(targetSec) {
+        if (state.sourceType === 'none') return;
+        const clamped = Math.max(0, Math.min(state.duration || 0, targetSec));
+        state.currentTime = clamped;
+        if (state.sourceType === 'video') {
+          videoPlayer.currentTime = clamped;
+        }
+        updateTimeUI();
+        renderOverlay();
+      }
+
+      function setPlaying(play) {
+        if (state.sourceType === 'none') {
+          showToast('Load a throw video or tap Demo first', 'info');
+          return;
+        }
+        state.isPlaying = play;
+        if (play) {
+          iconPlay.classList.add('hidden');
+          iconPause.classList.remove('hidden');
+          if (state.sourceType === 'video') {
+            if (videoPlayer.currentTime >= state.duration - 0.02) {
+              videoPlayer.currentTime = 0;
+            }
+            videoPlayer.playbackRate = state.playbackRate;
+            videoPlayer.play().catch(() => {
+              state.isPlaying = false;
+              iconPlay.classList.remove('hidden');
+              iconPause.classList.add('hidden');
+            });
+          } else {
+            if (state.currentTime >= state.duration - 0.02) {
+              state.currentTime = 0;
+            }
+            state.lastFramePerf = performance.now();
+          }
+        } else {
+          iconPlay.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+          if (state.sourceType === 'video') {
+            videoPlayer.pause();
+            state.currentTime = videoPlayer.currentTime;
+          }
+          updateTimeUI();
+          renderOverlay();
+        }
+      }
+
+      document.getElementById('btn-play-pause').addEventListener('click', () => {
+        setPlaying(!state.isPlaying);
+      });
+
+      timelineScrubber.addEventListener('input', () => {
+        if (state.sourceType === 'none') return;
+        if (state.isPlaying) setPlaying(false);
+        const ratio = Number(timelineScrubber.value) / 1000;
+        seekToTime(ratio * state.duration);
+      });
+
+      // Hold-to-repeat frame steppers
+      function stepFrame(dir) {
+        if (state.sourceType === 'none') return;
+        if (state.isPlaying) setPlaying(false);
+        const delta = (1 / state.fpsStep) * dir;
+        seekToTime(state.currentTime + delta);
+      }
+
+      function bindHoldStep(btnId, dir) {
+        const btn = document.getElementById(btnId);
+        let holdTimeout = null;
+        let holdInterval = null;
+
+        const stopHold = () => {
+          clearTimeout(holdTimeout);
+          clearInterval(holdInterval);
+        };
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          stepFrame(dir);
+          holdTimeout = setTimeout(() => {
+            holdInterval = setInterval(() => stepFrame(dir), 75);
+          }, 320);
+        });
+        btn.addEventListener('pointerup', stopHold);
+        btn.addEventListener('pointerleave', stopHold);
+        btn.addEventListener('pointercancel', stopHold);
+      }
+      bindHoldStep('btn-step-back', -1);
+      bindHoldStep('btn-step-fwd', 1);
+
+      document.getElementById('btn-fps-toggle').addEventListener('click', (e) => {
+        state.fpsStep = state.fpsStep === 60 ? 30 : 60;
+        e.currentTarget.textContent = `${state.fpsStep}fps`;
+        showToast(`Frame step set to 1/${state.fpsStep}s`, 'info');
+      });
+
+      document.querySelectorAll('.speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.playbackRate = Number(btn.dataset.speed);
+          if (state.sourceType === 'video') {
+            videoPlayer.playbackRate = state.playbackRate;
+          }
+          document.querySelectorAll('.speed-btn').forEach((b) => {
+            b.className = 'speed-btn min-h-[36px] px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white';
+          });
+          btn.className = 'speed-btn min-h-[36px] px-2 rounded-lg text-[11px] font-extrabold bg-sky-500 text-slate-950';
+        });
+      });
+
+      videoPlayer.addEventListener('ended', () => {
+        setPlaying(false);
+      });
+
+      // Main animation loop for smooth video + demo rendering
+      function mainLoop(now) {
+        if (state.isPlaying) {
+          if (state.sourceType === 'video') {
+            state.currentTime = videoPlayer.currentTime;
+            updateTimeUI();
+            renderOverlay();
+          } else if (state.sourceType === 'demo') {
+            const dt = ((now - state.lastFramePerf) / 1000) * state.playbackRate;
+            state.lastFramePerf = now;
+            state.currentTime += dt;
+            if (state.currentTime >= state.duration) {
+              state.currentTime = state.duration;
+              setPlaying(false);
+            } else {
+              updateTimeUI();
+              renderOverlay();
+            }
+          }
+        }
+        requestAnimationFrame(mainLoop);
+      }
+      requestAnimationFrame(mainLoop);
+
+      // =========================================================================
+      // 9. VIDEO UPLOAD & DEMO THROW LOADERS
+      // =========================================================================
+      function activateDemoMode() {
+        setPlaying(false);
+        state.sourceType = 'demo';
+        state.duration = state.demoDuration;
+        state.currentTime = state.demoDuration * 0.65; // Start near Power Position
+        videoPlayer.classList.add('hidden');
+        emptyState.classList.add('hidden');
+        resizeCanvas();
+        updateTimeUI();
+        renderTagsUI();
+        renderOverlay();
+        showToast(`Loaded ${state.mode.toUpperCase()} demo throw`, 'success');
+      }
+
+      document.getElementById('btn-demo').addEventListener('click', activateDemoMode);
+      document.getElementById('btn-empty-demo').addEventListener('click', activateDemoMode);
+
+      document.getElementById('video-upload').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        setPlaying(false);
+        const url = URL.createObjectURL(file);
+        videoPlayer.src = url;
+        videoPlayer.classList.remove('hidden');
+        emptyState.classList.add('hidden');
+
+        videoPlayer.onloadedmetadata = () => {
+          state.sourceType = 'video';
+          state.duration = videoPlayer.duration || 1;
+          state.currentTime = 0;
+          state.tags = [];
+          state.shapes = [];
+          videoPlayer.currentTime = 0;
+          resizeCanvas();
+          updateTimeUI();
+          renderTagsUI();
+          renderOverlay();
+          showToast(`Loaded: ${file.name}`, 'success');
+        };
+      });
+
+      // =========================================================================
+      // 10. GLIDE / SPIN MODE & PHASE TAGGING
+      // =========================================================================
+      function renderPhasePresets() {
+        const presets = PHASE_PRESETS[state.mode];
+        phasePresetsRow.innerHTML = '';
+        presets.forEach((preset) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'min-h-[38px] px-3 rounded-xl bg-[#0B0F17] hover:bg-slate-800 active:scale-95 transition border border-slate-700 text-xs font-extrabold flex items-center gap-1.5';
+          btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${preset.color}"></span><span class="text-slate-100">${preset.label}</span>`;
+          btn.addEventListener('click', () => addOrUpdatePhaseTag(preset.label, preset.color));
+          phasePresetsRow.appendChild(btn);
+        });
+      }
+
+      function addOrUpdatePhaseTag(label, color) {
+        if (state.sourceType === 'none') {
+          showToast('Load a throw video or Demo first to tag frames', 'info');
+          return;
+        }
+        if (state.isPlaying) setPlaying(false);
+
+        const existingIdx = state.tags.findIndex((t) => t.mode === state.mode && t.label === label);
+        const tagObj = {
+          id: existingIdx >= 0 ? state.tags[existingIdx].id : Date.now() + Math.random(),
+          label,
+          time: state.currentTime,
+          color,
+          mode: state.mode
+        };
+
+        if (existingIdx >= 0) {
+          state.tags[existingIdx] = tagObj;
+        } else {
+          state.tags.push(tagObj);
+        }
+
+        state.tags.sort((a, b) => a.time - b.time);
+        updateTimeUI();
+        renderTagsUI();
+        renderOverlay();
+        showToast(`Tagged "${label}" at ${state.currentTime.toFixed(2)}s`, 'success');
+      }
+
+      function renderTagsUI() {
+        const modeTags = state.tags.filter((t) => t.mode === state.mode);
+        timelinePinsLayer.innerHTML = '';
+
+        if (modeTags.length === 0) {
+          savedTagsRow.classList.add('hidden');
+          savedTagsRow.innerHTML = '';
+          return;
+        }
+
+        savedTagsRow.classList.remove('hidden');
+        savedTagsRow.innerHTML = '';
+
+        modeTags.forEach((tag) => {
+          // Timeline pin
+          if (state.duration > 0) {
+            const pct = Math.max(0, Math.min(100, (tag.time / state.duration) * 100));
+            const pin = document.createElement('div');
+            pin.className = 'absolute top-0 -translate-x-1/2 w-2.5 h-2.5 rounded-full border border-slate-950 shadow';
+            pin.style.left = `${pct}%`;
+            pin.style.backgroundColor = tag.color;
+            timelinePinsLayer.appendChild(pin);
+          }
+
+          // Jump chip
+          const chip = document.createElement('div');
+          chip.className = 'inline-flex items-center rounded-xl bg-[#0B0F17] border border-slate-700 overflow-hidden';
+          chip.innerHTML = `
+            <button type="button" class="tag-jump-btn min-h-[34px] px-2.5 text-[11px] font-extrabold flex items-center gap-1.5 text-slate-100 hover:bg-slate-800">
+              <span class="w-2 h-2 rounded-full" style="background:${tag.color}"></span>
+              <span>${tag.label}</span>
+              <span class="text-slate-400 font-mono">${tag.time.toFixed(2)}s</span>
+            </button>
+            <button type="button" class="tag-del-btn min-h-[34px] px-2 text-[11px] font-bold text-slate-500 hover:text-rose-400 border-l border-slate-800" title="Remove Tag">✕</button>
+          `;
+          chip.querySelector('.tag-jump-btn').addEventListener('click', () => {
+            if (state.isPlaying) setPlaying(false);
+            seekToTime(tag.time);
+          });
+          chip.querySelector('.tag-del-btn').addEventListener('click', () => {
+            state.tags = state.tags.filter((t) => t.id !== tag.id);
+            updateTimeUI();
+            renderTagsUI();
+            renderOverlay();
+          });
+          savedTagsRow.appendChild(chip);
+        });
+      }
+
+      document.getElementById('mode-glide').addEventListener('click', () => {
+        state.mode = 'glide';
+        document.getElementById('mode-glide').className = 'min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition bg-amber-500 text-slate-950 shadow';
+        document.getElementById('mode-spin').className = 'min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition text-slate-400 hover:text-white';
+        renderPhasePresets();
+        renderTagsUI();
+        renderOverlay();
+      });
+
+      document.getElementById('mode-spin').addEventListener('click', () => {
+        state.mode = 'spin';
+        document.getElementById('mode-spin').className = 'min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition bg-amber-500 text-slate-950 shadow';
+        document.getElementById('mode-glide').className = 'min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition text-slate-400 hover:text-white';
+        renderPhasePresets();
+        renderTagsUI();
+        renderOverlay();
+      });
+
+      // Custom Tag Inline Bar
+      const customTagBar = document.getElementById('custom-tag-bar');
+      const customTagInput = document.getElementById('custom-tag-input');
+
+      document.getElementById('btn-add-custom-tag').addEventListener('click', () => {
+        customTagBar.classList.remove('hidden');
+        customTagInput.value = '';
+        customTagInput.focus();
+      });
+      document.getElementById('btn-cancel-custom-tag').addEventListener('click', () => {
+        customTagBar.classList.add('hidden');
+      });
+      document.getElementById('btn-save-custom-tag').addEventListener('click', () => {
+        const val = customTagInput.value.trim();
+        if (!val) return;
+        addOrUpdatePhaseTag(val, '#34d399');
+        customTagBar.classList.add('hidden');
+      });
+
+      renderPhasePresets();
+
+      // =========================================================================
+      // 11. REFERENCE GUIDES & DRAWING TOOLBAR CONTROLS
+      // =========================================================================
+      function toggleGuideBtnStyle(btn, active, activeClasses) {
+        btn.className = active
+          ? `min-h-[38px] px-3 rounded-xl font-extrabold text-xs transition ${activeClasses}`
+          : 'min-h-[38px] px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs transition';
+      }
+
+      document.getElementById('guide-grid').addEventListener('click', (e) => {
+        state.guides.grid = !state.guides.grid;
+        toggleGuideBtnStyle(e.currentTarget, state.guides.grid, 'bg-sky-500/20 border border-sky-400 text-sky-300');
+        renderOverlay();
+      });
+
+      document.getElementById('guide-plumb').addEventListener('click', (e) => {
+        state.guides.plumb = !state.guides.plumb;
+        toggleGuideBtnStyle(e.currentTarget, state.guides.plumb, 'bg-sky-500/20 border border-sky-400 text-sky-300');
+        renderOverlay();
+      });
+
+      document.getElementById('guide-hip').addEventListener('click', (e) => {
+        state.guides.hip = !state.guides.hip;
+        toggleGuideBtnStyle(e.currentTarget, state.guides.hip, 'bg-emerald-500/20 border border-emerald-400 text-emerald-300');
+        renderOverlay();
+      });
+
+      const releaseControlsBar = document.getElementById('release-guide-controls');
+      document.getElementById('guide-release').addEventListener('click', (e) => {
+        state.guides.release = !state.guides.release;
+        toggleGuideBtnStyle(e.currentTarget, state.guides.release, 'bg-rose-500/20 border border-rose-400 text-rose-300');
+        releaseControlsBar.classList.toggle('hidden', !state.guides.release);
+        renderOverlay();
+      });
+
+      document.getElementById('btn-release-dir').addEventListener('click', (e) => {
+        state.guides.releaseDir = state.guides.releaseDir === 1 ? -1 : 1;
+        e.currentTarget.textContent = state.guides.releaseDir === 1 ? 'Dir: Right →' : 'Dir: ← Left';
+        renderOverlay();
+      });
+
+      document.querySelectorAll('.rel-snap-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.guides.releaseAngleDeg = Number(btn.dataset.relAngle);
+          renderOverlay();
+        });
+      });
+
+      // Tag Link Mode & Window Selector
+      document.getElementById('btn-link-mode').addEventListener('click', (e) => {
+        state.linkToAutoTag = !state.linkToAutoTag;
+        e.currentTarget.textContent = state.linkToAutoTag ? 'Auto-Tag Frame' : 'Global (All Frames)';
+        e.currentTarget.className = state.linkToAutoTag
+          ? 'min-h-[36px] px-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs'
+          : 'min-h-[36px] px-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs';
+      });
+
+      document.getElementById('tag-window-select').addEventListener('change', (e) => {
+        state.tagWindowSec = Number(e.target.value);
+        renderOverlay();
+      });
+
+      // Drawing Tools Switcher
+      const TOOL_HINTS = {
+        move: 'Move / Scroll: Swipe empty video to scroll page, or drag joint dots, guides & <strong class="text-sky-400">⋮⋮ angle pills</strong>.',
+        angle: '3-Pt Angle: Tap <strong class="text-amber-400">Point 1</strong> → <strong class="text-amber-400">Joint Vertex</strong> → <strong class="text-amber-400">Point 3</strong>.',
+        line: 'Line Tool: Touch and drag across torso lean, block leg, or sweep path.',
+        circle: 'Circle Tool: Touch center and drag outward to highlight hip/shoulder rotation or shot path.',
+        pen: 'Freehand Pen: Sketch movement paths or coaching cues directly on the frame.'
+      };
+
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTool = btn.dataset.tool;
+          state.draftShape = null;
+          stageContainer.style.touchAction = state.activeTool === 'move' ? 'pan-y' : 'none';
+          document.querySelectorAll('.tool-btn').forEach((b) => {
+            b.className = 'tool-btn min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5';
+          });
+          btn.className = 'tool-btn min-h-[44px] px-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow';
+          toolInstruction.innerHTML = TOOL_HINTS[state.activeTool] || '';
+          renderOverlay();
+        });
+      });
+
+      document.getElementById('btn-undo').addEventListener('click', () => {
+        if (state.draftShape) {
+          state.draftShape = null;
+        } else if (state.shapes.length > 0) {
+          state.shapes.pop();
+        }
+        renderOverlay();
+      });
+
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        state.draftShape = null;
+        state.shapes = [];
+        renderOverlay();
+        showToast('Cleared all annotations', 'info');
+      });
+
+      // =========================================================================
+      // 12. HYBRID AI AUTO-POSE DETECTION (MEDIAPIPE + DEMO FALLBACK)
+      // =========================================================================
+      document.getElementById('btn-ai-side').addEventListener('click', (e) => {
+        state.aiSide = state.aiSide === 'right' ? 'left' : 'right';
+        e.currentTarget.textContent = state.aiSide === 'right' ? 'Side: Right' : 'Side: Left';
+      });
+
+      function addAutoPoseAnglesFromJoints(joints) {
+        const activeTag = state.linkToAutoTag ? getActiveTagAtTime(state.currentTime) : null;
+        const linkedTagId = activeTag ? activeTag.id : null;
+
+        // 1. Knee Bend (Hip -> Knee -> Ankle)
+        state.shapes.push({
+          id: Date.now() + 1,
+          type: 'angle',
+          label: 'Knee',
+          points: [joints.hip, joints.knee, joints.ankle],
+          color: '#10b981',
+          tagId: linkedTagId,
+          labelOffset: { dx: 0.06, dy: -0.02 }
+        });
+
+        // 2. Hip / Torso Angle (Shoulder -> Hip -> Knee)
+        state.shapes.push({
+          id: Date.now() + 2,
+          type: 'angle',
+          label: 'Hip',
+          points: [joints.shoulder, joints.hip, joints.knee],
+          color: '#f59e0b',
+          tagId: linkedTagId,
+          labelOffset: { dx: -0.08, dy: -0.04 }
+        });
+
+        // 3. Throwing Arm Angle (Shoulder -> Elbow -> Wrist)
+        state.shapes.push({
+          id: Date.now() + 3,
+          type: 'angle',
+          label: 'Arm',
+          points: [joints.shoulder, joints.elbow, joints.wrist],
+          color: '#38bdf8',
+          tagId: linkedTagId,
+          labelOffset: { dx: 0.05, dy: -0.07 }
+        });
+
+        renderOverlay();
+        if (linkedTagId && activeTag) {
+          showToast(`AI Auto-Pose linked to "${activeTag.label}"`, 'success');
+        } else {
+          showToast('AI Auto-Pose placed! Drag any dot or ⋮⋮ pill to fine-tune.', 'success');
+        }
+      }
+
+      async function runAiAutoPose() {
+        if (state.sourceType === 'none') {
+          showToast('Load a throw video or Demo first', 'info');
+          return;
+        }
+        if (state.isPlaying) setPlaying(false);
+
+        // If using Demo Throw, compute exact synthetic joints immediately
+        if (state.sourceType === 'demo') {
+          const progress = state.duration > 0 ? state.currentTime / state.duration : 0;
+          const j = getDemoJoints(progress, state.mode);
+          addAutoPoseAnglesFromJoints({
+            shoulder: j.shoulder,
+            elbow: j.rElbow,
+            wrist: j.rWrist,
+            hip: j.hip,
+            knee: j.rKnee,
+            ankle: j.rAnkle
+          });
+          return;
+        }
+
+        if (window.location.protocol === 'file:' || !navigator.onLine) {
+          showToast('AI Auto-Pose needs an https:// link & internet. Use 3-Pt Angle offline.', 'error');
+          return;
+        }
+
+        const aiPill = document.getElementById('ai-loading-pill');
+        aiPill.classList.remove('hidden');
+
+        try {
+          if (!state.poseLandmarker) {
+            const visionModule = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+            const { FilesetResolver, PoseLandmarker } = visionModule;
+            const vision = await FilesetResolver.forVisionTasks(
+              'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+            );
+            state.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+                delegate: 'GPU'
+              },
+              runningMode: 'IMAGE',
+              numPoses: 1
+            });
+          }
+
+          // Capture current video frame to an offscreen canvas
+          const offCanvas = document.createElement('canvas');
+          offCanvas.width = videoPlayer.videoWidth || 640;
+          offCanvas.height = videoPlayer.videoHeight || 360;
+          const offCtx = offCanvas.getContext('2d');
+          offCtx.drawImage(videoPlayer, 0, 0, offCanvas.width, offCanvas.height);
+
+          const result = state.poseLandmarker.detect(offCanvas);
+          if (!result || !result.landmarks || result.landmarks.length === 0) {
+            showToast('No athlete detected on this frame — try 3-Pt Angle', 'error');
+            return;
+          }
+
+          const lm = result.landmarks[0];
+          // MediaPipe indices: Left (11,13,15,23,25,27) | Right (12,14,16,24,26,28)
+          const idx = state.aiSide === 'right'
+            ? { shoulder: 12, elbow: 14, wrist: 16, hip: 24, knee: 26, ankle: 28 }
+            : { shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27 };
+
+          const clampPt = (p) => ({
+            x: Math.max(0.02, Math.min(0.98, p.x)),
+            y: Math.max(0.02, Math.min(0.98, p.y))
+          });
+
+          addAutoPoseAnglesFromJoints({
+            shoulder: clampPt(lm[idx.shoulder]),
+            elbow: clampPt(lm[idx.elbow]),
+            wrist: clampPt(lm[idx.wrist]),
+            hip: clampPt(lm[idx.hip]),
+            knee: clampPt(lm[idx.knee]),
+            ankle: clampPt(lm[idx.ankle])
+          });
+        } catch (err) {
+          console.error('AI Pose error:', err);
+          showToast('AI model unavailable here — use 3-Pt Angle tool', 'error');
+        } finally {
+          aiPill.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('btn-ai-pose').addEventListener('click', runAiAutoPose);
+
+      // =========================================================================
+      // 13. SAVE ANNOTATED STILL (PNG) & SAVE STANDALONE HTML
+      // =========================================================================
+      function renderCompositeFrame(outCanvas, outCtx, timeSec, interactiveHandles = false) {
+        const w = outCanvas.width;
+        const h = outCanvas.height;
+        outCtx.fillStyle = '#0B0F17';
+        outCtx.fillRect(0, 0, w, h);
+
+        const rect = { x: 0, y: 0, w, h };
+        if (state.sourceType === 'video' && videoPlayer.videoWidth > 0) {
+          outCtx.drawImage(videoPlayer, 0, 0, w, h);
+        } else {
+          drawDemoFrameOntoContext(outCtx, rect);
+        }
+
+        const scaleDpr = Math.max(1, w / 640);
+        drawAnnotationsOntoContext(outCtx, rect, scaleDpr, timeSec, interactiveHandles);
+      }
+
+      document.getElementById('btn-save-still').addEventListener('click', () => {
+        if (state.sourceType === 'none') {
+          showToast('Load a throw video or Demo first', 'info');
+          return;
+        }
+        if (state.isPlaying) setPlaying(false);
+
+        const outW = state.sourceType === 'video' && videoPlayer.videoWidth > 0 ? videoPlayer.videoWidth : 1280;
+        const outH = state.sourceType === 'video' && videoPlayer.videoHeight > 0 ? videoPlayer.videoHeight : 720;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outW;
+        outCanvas.height = outH;
+        const outCtx = outCanvas.getContext('2d');
+
+        renderCompositeFrame(outCanvas, outCtx, state.currentTime, false);
+
+        const dataUrl = outCanvas.toDataURL('image/png');
+        const activeTag = getActiveTagAtTime(state.currentTime);
+        const tagSlug = activeTag ? `-${activeTag.label.replace(/\s+/g, '')}` : '';
+        const filename = `ThrowLab-${state.mode}${tagSlug}-${state.currentTime.toFixed(2)}s.png`;
+
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        document.getElementById('still-preview-img').src = dataUrl;
+        document.getElementById('still-modal').classList.remove('hidden');
+        showToast('Saved PNG snapshot!', 'success');
+      });
+
+      document.getElementById('btn-close-still-modal').addEventListener('click', () => {
+        document.getElementById('still-modal').classList.add('hidden');
+      });
+
+      document.getElementById('btn-download-html').addEventListener('click', () => {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ThrowLab-ShotPut.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded ThrowLab-ShotPut.html', 'success');
+      });
+
+      // =========================================================================
+      // 14. ANNOTATED VIDEO EXPORT (WITH TAG FREEZE-FRAME PAUSES)
+      // =========================================================================
+      const exportModal = document.getElementById('video-export-modal');
+      const exportConfigPanel = document.getElementById('export-config-panel');
+      const exportProgressPanel = document.getElementById('export-progress-panel');
+      const exportDonePanel = document.getElementById('export-done-panel');
+
+      document.getElementById('btn-open-video-export').addEventListener('click', () => {
+        if (state.sourceType === 'none') {
+          showToast('Load a throw video or Demo first', 'info');
+          return;
+        }
+        if (state.isPlaying) setPlaying(false);
+        exportConfigPanel.classList.remove('hidden');
+        exportProgressPanel.classList.add('hidden');
+        exportDonePanel.classList.add('hidden');
+        exportModal.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-export-modal').addEventListener('click', () => {
+        state.exportCancelRequested = true;
+        exportModal.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.exp-speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.exportSpeed = Number(btn.dataset.expSpeed);
+          document.querySelectorAll('.exp-speed-btn').forEach((b) => {
+            b.className = 'exp-speed-btn min-h-[42px] rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs';
+          });
+          btn.className = 'exp-speed-btn min-h-[42px] rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs';
+        });
+      });
+
+      document.getElementById('btn-cancel-video-export').addEventListener('click', () => {
+        state.exportCancelRequested = true;
+        exportModal.classList.add('hidden');
+        showToast('Video export cancelled', 'info');
+      });
+
+      document.getElementById('btn-start-video-export').addEventListener('click', async () => {
+        if (typeof MediaRecorder === 'undefined') {
+          showToast('Video export not supported in this browser', 'error');
+          return;
+        }
+
+        state.exportCancelRequested = false;
+        exportConfigPanel.classList.add('hidden');
+        exportProgressPanel.classList.remove('hidden');
+        exportDonePanel.classList.add('hidden');
+
+        const freezeAtTags = document.getElementById('chk-export-freeze').checked;
+        const speed = state.exportSpeed;
+
+        // Cap export resolution at 1280px max dimension for reliable mobile encoding
+        const rawW = state.sourceType === 'video' && videoPlayer.videoWidth > 0 ? videoPlayer.videoWidth : 1280;
+        const rawH = state.sourceType === 'video' && videoPlayer.videoHeight > 0 ? videoPlayer.videoHeight : 720;
+        const scale = Math.min(1, 1280 / Math.max(rawW, rawH));
+        const expW = Math.round((rawW * scale) / 2) * 2;
+        const expH = Math.round((rawH * scale) / 2) * 2;
+
+        const recCanvas = document.createElement('canvas');
+        recCanvas.width = expW;
+        recCanvas.height = expH;
+        const recCtx = recCanvas.getContext('2d');
+
+        const mimeCandidates = [
+          'video/mp4;codecs=avc1',
+          'video/mp4',
+          'video/webm;codecs=vp9',
+          'video/webm'
+        ];
+        const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+        const isMp4 = chosenMime.includes('mp4');
+
+        const stream = recCanvas.captureStream(30);
+        const recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 4500000 }) : new MediaRecorder(stream);
+        const chunks = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+
+        const modeTags = state.tags
+          .filter((t) => t.mode === state.mode)
+          .sort((a, b) => a.time - b.time);
+        const triggeredTagIds = new Set();
+
+        const progressBar = document.getElementById('export-progress-bar');
+        const progressPct = document.getElementById('export-percent-label');
+        const statusLabel = document.getElementById('export-status-label');
+
+        recorder.start(100);
+
+        const totalDur = Math.max(0.2, state.duration);
+        let simTime = 0;
+        let lastTick = performance.now();
+
+        const waitMs = (ms) => new Promise((res) => setTimeout(res, ms));
+
+        const seekVideoAsync = (t) => new Promise((res) => {
+          if (state.sourceType !== 'video') {
+            state.currentTime = t;
+            res();
+            return;
+          }
+          const onSeeked = () => {
+            videoPlayer.removeEventListener('seeked', onSeeked);
+            state.currentTime = t;
+            res();
+          };
+          videoPlayer.addEventListener('seeked', onSeeked);
+          videoPlayer.currentTime = t;
+          setTimeout(onSeeked, 120);
+        });
+
+        await seekVideoAsync(0);
+
+        while (simTime <= totalDur && !state.exportCancelRequested) {
+          const now = performance.now();
+          const dt = Math.min(0.06, (now - lastTick) / 1000) * speed;
+          lastTick = now;
+
+          // Check if we crossed a Phase Tag for freeze-frame pause
+          let hitTag = null;
+          if (freezeAtTags) {
+            for (const tag of modeTags) {
+              if (!triggeredTagIds.has(tag.id) && simTime >= tag.time - 0.015) {
+                hitTag = tag;
+                triggeredTagIds.add(tag.id);
+                break;
+              }
+            }
+          }
+
+          if (hitTag) {
+            simTime = hitTag.time;
+            await seekVideoAsync(simTime);
+            statusLabel.textContent = `Freezing on "${hitTag.label}"...`;
+            const freezeEnd = performance.now() + 1500;
+            while (performance.now() < freezeEnd && !state.exportCancelRequested) {
+              renderCompositeFrame(recCanvas, recCtx, simTime, false);
+              await waitMs(33);
+            }
+            statusLabel.textContent = 'Rendering throw frames...';
+            lastTick = performance.now();
+          } else {
+            await seekVideoAsync(simTime);
+            renderCompositeFrame(recCanvas, recCtx, simTime, false);
+            await waitMs(33);
+          }
+
+          const pct = Math.min(99, Math.round((simTime / totalDur) * 100));
+          progressBar.style.width = `${pct}%`;
+          progressPct.textContent = `${pct}%`;
+
+          simTime += Math.max(0.016 * speed, dt);
+        }
+
+        if (state.exportCancelRequested) {
+          if (recorder.state !== 'inactive') recorder.stop();
+          return;
+        }
+
+        progressBar.style.width = '100%';
+        progressPct.textContent = '100%';
+
+        await new Promise((resolve) => {
+          recorder.onstop = resolve;
+          recorder.stop();
+        });
+
+        const blob = new Blob(chunks, { type: chosenMime || 'video/webm' });
+        state.exportedBlob = blob;
+        const url = URL.createObjectURL(blob);
+        const ext = isMp4 ? 'mp4' : 'webm';
+        const filename = `ThrowLab-${state.mode}-Annotated.${ext}`;
+
+        const dlLink = document.getElementById('btn-download-exported-video');
+        dlLink.href = url;
+        dlLink.download = filename;
+
+        exportProgressPanel.classList.add('hidden');
+        exportDonePanel.classList.remove('hidden');
+        showToast('Annotated video ready to save or share!', 'success');
+      });
+
+      document.getElementById('btn-share-exported-video').addEventListener('click', async () => {
+        if (!state.exportedBlob) return;
+        const ext = state.exportedBlob.type.includes('mp4') ? 'mp4' : 'webm';
+        const file = new File([state.exportedBlob], `ThrowLab-${state.mode}-Annotated.${ext}`, {
+          type: state.exportedBlob.type
+        });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: 'ThrowLab Shot Put Analysis',
+              files: [file]
+            });
+          } catch (err) {
+            // User cancelled share sheet
+          }
+        } else {
+          showToast('Tap "Download Clip" to save directly to your Gallery', 'info');
+        }
+      });
+
+      // Initialize sizing
+      resizeCanvas();
+    };
+  </script>
+</body>
+</html>
