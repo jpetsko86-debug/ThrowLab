@@ -353,35 +353,56 @@
       </p>
 
       <!-- Hybrid AI Auto-Pose + Undo / Clear / Save Still Row -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="btn-ai-pose" type="button" class="min-h-[44px] px-3.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 active:scale-95 transition text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <circle cx="12" cy="5" r="2.5"></circle>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v6m0 0l-3 6m3-6l3 6M7 11l5-2 5 2"/>
-            </svg>
-            <span>AI Auto-Pose</span>
-          </button>
+      <div class="flex flex-col gap-2 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-ai-pose" type="button" class="min-h-[44px] px-3.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 active:scale-95 transition text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <circle cx="12" cy="5" r="2.5"></circle>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v6m0 0l-3 6m3-6l3 6M7 11l5-2 5 2"/>
+              </svg>
+              <span>AI Auto-Pose</span>
+            </button>
 
-          <button id="btn-ai-side" type="button" class="min-h-[44px] px-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sky-300 font-bold text-xs" title="Choose camera-facing side of athlete for AI joint angles">
-            Side: Right
-          </button>
+            <button id="btn-ai-side" type="button" class="min-h-[44px] px-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sky-300 font-bold text-xs" title="Auto-detect camera-facing side or lock Left/Right">
+              Side: Auto
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-undo" type="button" class="min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs">
+              Undo
+            </button>
+            <button id="btn-clear" type="button" class="min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-slate-700 text-rose-300 font-bold text-xs">
+              Clear All
+            </button>
+            <button id="btn-save-still" type="button" class="min-h-[44px] px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+              <span>Save Still</span>
+            </button>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="btn-undo" type="button" class="min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs">
-            Undo
-          </button>
-          <button id="btn-clear" type="button" class="min-h-[44px] px-3 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-slate-700 text-rose-300 font-bold text-xs">
-            Clear All
-          </button>
-          <button id="btn-save-still" type="button" class="min-h-[44px] px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-              <circle cx="12" cy="13" r="3"/>
-            </svg>
-            <span>Save Still</span>
-          </button>
+        <!-- Phase-Synced AI Target Angle Filter Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-[#0B0F17] px-2.5 py-1.5 rounded-xl border border-slate-800">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-400 shrink-0">AI Targets:</span>
+            <span id="ai-profile-hint" class="text-[11px] text-slate-400 truncate">Auto-locks by Phase Tag</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" data-ai-target="knee" class="ai-target-btn min-h-[32px] px-2.5 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-extrabold text-[11px]">
+              ✓ Knee
+            </button>
+            <button type="button" data-ai-target="torso" class="ai-target-btn min-h-[32px] px-2.5 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 font-extrabold text-[11px]">
+              ✓ Torso
+            </button>
+            <button type="button" data-ai-target="arm" class="ai-target-btn min-h-[32px] px-2.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 font-bold text-[11px]">
+              Arm
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -453,7 +474,7 @@
     </div>
   </div>
 
-  <!-- STILL SNAPSHOT PREVIEW MODAL (FALLBACK FOR RESTRICTED EMBEDS + QUICK VIEW) -->
+  <!-- STILL SNAPSHOT PREVIEW MODAL -->
   <div id="still-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#141B29] border border-slate-700 rounded-2xl max-w-lg w-full p-4 shadow-2xl flex flex-col gap-3">
       <div class="flex items-center justify-between">
@@ -487,23 +508,41 @@
         ]
       };
 
+      // Phase-Specific AI Auto-Pose Biomechanical Profiles (eliminates irrelevant joint clutter)
+      const PHASE_AI_PROFILES = {
+        glide: {
+          'Unseat': { knee: true, torso: true, arm: false, kneeLabel: 'Unseat Knee', torsoLabel: 'Hip Hinge' },
+          'Drive': { knee: true, torso: true, arm: false, kneeLabel: 'Drive Knee', torsoLabel: 'Drive Line' },
+          'Power Pos': { knee: true, torso: true, arm: false, kneeLabel: 'Power Knee', torsoLabel: 'Torso Coil' },
+          'Release': { knee: true, torso: false, arm: true, kneeLabel: 'Block Knee', armLabel: 'Delivery Arm', useFrontKneeForBlock: true },
+          'Reverse': { knee: true, torso: false, arm: false, kneeLabel: 'Recovery Knee' }
+        },
+        spin: {
+          'Entry': { knee: true, torso: true, arm: false, kneeLabel: 'Pivot Knee', torsoLabel: 'Posture' },
+          'Sweep': { knee: true, torso: false, arm: false, kneeLabel: 'Support Knee' },
+          'Airborne': { knee: true, torso: false, arm: false, kneeLabel: 'Sprint Knee' },
+          'Power Pos': { knee: true, torso: true, arm: false, kneeLabel: 'Power Knee', torsoLabel: 'Torso Coil' },
+          'Release': { knee: true, torso: false, arm: true, kneeLabel: 'Block Knee', armLabel: 'Delivery Arm', useFrontKneeForBlock: true }
+        }
+      };
+
       const state = {
-        mode: 'glide',
+        mode: 'glide', // 'glide' | 'spin'
         sourceType: 'none', // 'none' | 'video' | 'demo'
-        isPlaying: false,
-        playbackRate: 1.0,
-        fpsStep: 60,
-        currentTime: 0,
         duration: 0,
-        demoDuration: 3.2,
+        demoDuration: 2.2,
+        currentTime: 0,
+        isPlaying: false,
+        playbackRate: 1,
+        fpsStep: 60,
         lastFramePerf: 0,
 
-        // Phase Tags: { id, label, time, color, mode }
+        // Tags & Visibility Window
         tags: [],
-        tagWindowSec: 0.018, // Exact Frame (±1/60s)
         linkToAutoTag: true,
+        tagWindowSec: 0.018,
 
-        // Reference Guides (Normalized 0..1 coordinates inside media rect)
+        // Reference Guides
         guides: {
           grid: false,
           plumb: false,
@@ -511,23 +550,25 @@
           hip: false,
           hipY: 0.56,
           release: false,
-          releaseOrigin: { x: 0.48, y: 0.44 },
+          releaseOrigin: { x: 0.56, y: 0.34 },
           releaseAngleDeg: 40,
-          releaseDir: 1, // 1 = right, -1 = left
-          releaseLen: 0.28
+          releaseDir: 1 // 1 = right, -1 = left
         },
 
-        // Drawing Tools & Shapes
-        activeTool: 'move',
-        shapes: [], // { id, type: 'angle'|'line'|'circle'|'pen', points: [{x,y}], label?, color, tagId?, labelOffset?: {dx,dy} }
+        // Drawing & Annotations
+        activeTool: 'move', // 'move' | 'angle' | 'line' | 'circle' | 'pen'
+        shapes: [],
         draftShape: null,
         selectedShapeIndex: -1,
         draggingTarget: null,
 
-        // AI Pose
-        aiSide: 'right',
+        // AI Auto-Pose
+        aiSide: 'auto', // 'auto' | 'right' | 'left'
+        aiTargets: { knee: true, torso: true, arm: false },
+        aiTargetLabels: { knee: 'Knee', torso: 'Torso', arm: 'Arm' },
+        aiUseFrontBlockKnee: false,
+        lastSyncedTagKey: null,
         poseLandmarker: null,
-        poseLoading: false,
 
         // Video Export
         exportSpeed: 0.25,
@@ -536,7 +577,7 @@
       };
 
       // =========================================================================
-      // 2. DOM REFERENCES
+      // 2. DOM REFERENCES & NETWORK STATUS
       // =========================================================================
       const stageContainer = document.getElementById('stage-container');
       const videoPlayer = document.getElementById('video-player');
@@ -548,49 +589,53 @@
       const timelinePinsLayer = document.getElementById('timeline-pins-layer');
       const timeCurrentEl = document.getElementById('time-current');
       const timeTotalEl = document.getElementById('time-total');
-
       const iconPlay = document.getElementById('icon-play');
       const iconPause = document.getElementById('icon-pause');
+
       const phasePresetsRow = document.getElementById('phase-presets-row');
       const savedTagsRow = document.getElementById('saved-tags-row');
       const activeTagBadge = document.getElementById('active-tag-badge');
       const toolInstruction = document.getElementById('tool-instruction');
 
-      // =========================================================================
-      // 3. TOAST & NETWORK STATUS HELPERS
-      // =========================================================================
-      let toastTimer = null;
-      function showToast(msg, type = 'info') {
-        const banner = document.getElementById('toast-banner');
-        const text = document.getElementById('toast-text');
-        const dot = document.getElementById('toast-dot');
-        text.textContent = msg;
-        dot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
-          type === 'error' ? 'bg-rose-400' :
-          type === 'success' ? 'bg-emerald-400' : 'bg-amber-400'
-        );
-        banner.classList.remove('hidden');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
-      }
-
-      function updateNetworkBadge() {
+      function updateNetworkStatus() {
         const dot = document.getElementById('net-status-dot');
         const label = document.getElementById('net-status-label');
         if (navigator.onLine) {
           dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0 inline-block ring-2 ring-emerald-400/30';
-          label.textContent = 'Ready • Local Video + AI Pose';
+          if (label) label.textContent = 'Ready • Local Video + AI Pose Online';
         } else {
           dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0 inline-block ring-2 ring-amber-400/30';
-          label.textContent = 'Offline Mode • Manual Tools Ready';
+          if (label) label.textContent = 'Offline Mode • Local Video & Manual Tools Ready';
         }
       }
-      window.addEventListener('online', updateNetworkBadge);
-      window.addEventListener('offline', updateNetworkBadge);
-      updateNetworkBadge();
+      window.addEventListener('online', updateNetworkStatus);
+      window.addEventListener('offline', updateNetworkStatus);
+      updateNetworkStatus();
 
       // =========================================================================
-      // 4. CANVAS SIZING & COORDINATE TRANSFORMS
+      // 3. NON-BLOCKING TOAST NOTIFICATION
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(message, type = 'info') {
+        const banner = document.getElementById('toast-banner');
+        const dot = document.getElementById('toast-dot');
+        const text = document.getElementById('toast-text');
+        const colors = {
+          info: 'bg-sky-400',
+          success: 'bg-emerald-400',
+          error: 'bg-rose-400'
+        };
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${colors[type] || colors.info}`;
+        text.textContent = message;
+        banner.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 2800);
+      }
+
+      // =========================================================================
+      // 4. CANVAS RESIZING & COORDINATE TRANSFORMS
       // =========================================================================
       function resizeCanvas() {
         const rect = stageContainer.getBoundingClientRect();
@@ -599,25 +644,29 @@
         overlayCanvas.height = Math.max(1, Math.round(rect.height * dpr));
         renderOverlay();
       }
-
-      const resizeObserver = new ResizeObserver(() => resizeCanvas());
-      resizeObserver.observe(stageContainer);
       window.addEventListener('resize', resizeCanvas);
 
-      // Compute fitted media rectangle inside the canvas (preserving aspect ratio)
-      function getMediaRect(targetW = overlayCanvas.width, targetH = overlayCanvas.height) {
-        let mediaW = 1280;
-        let mediaH = 720;
+      function getMediaRect(canvasW = overlayCanvas.width, canvasH = overlayCanvas.height) {
+        let mediaAspect = 16 / 9;
         if (state.sourceType === 'video' && videoPlayer.videoWidth > 0 && videoPlayer.videoHeight > 0) {
-          mediaW = videoPlayer.videoWidth;
-          mediaH = videoPlayer.videoHeight;
+          mediaAspect = videoPlayer.videoWidth / videoPlayer.videoHeight;
         }
-        const scale = Math.min(targetW / mediaW, targetH / mediaH);
-        const w = mediaW * scale;
-        const h = mediaH * scale;
-        const x = (targetW - w) * 0.5;
-        const y = (targetH - h) * 0.5;
-        return { x, y, w, h, mediaW, mediaH };
+        const stageAspect = canvasW / Math.max(1, canvasH);
+        let drawW = canvasW;
+        let drawH = canvasH;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        if (mediaAspect > stageAspect) {
+          drawW = canvasW;
+          drawH = canvasW / mediaAspect;
+          offsetY = (canvasH - drawH) * 0.5;
+        } else {
+          drawH = canvasH;
+          drawW = canvasH * mediaAspect;
+          offsetX = (canvasW - drawW) * 0.5;
+        }
+        return { x: offsetX, y: offsetY, w: drawW, h: drawH };
       }
 
       function normToCanvas(pt, rect) {
@@ -634,219 +683,182 @@
         };
       }
 
+      // =========================================================================
+      // 5. BIOMECHANICAL MATH & ANGLE GEOMETRY HELPERS
+      // =========================================================================
       function computeAngleDeg(p1, vertex, p3, rect) {
         const a = normToCanvas(p1, rect);
         const b = normToCanvas(vertex, rect);
         const c = normToCanvas(p3, rect);
+
         const v1x = a.x - b.x;
         const v1y = a.y - b.y;
         const v2x = c.x - b.x;
         const v2y = c.y - b.y;
+
         const mag1 = Math.hypot(v1x, v1y);
         const mag2 = Math.hypot(v2x, v2y);
         if (mag1 < 1e-4 || mag2 < 1e-4) return 0;
+
         const cosTheta = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (mag1 * mag2)));
         return Math.round((Math.acos(cosTheta) * 180) / Math.PI);
       }
 
+      function getAngleBadgeCanvasPos(shape, rect, dpr) {
+        const vertex = shape.points[1];
+        const vCanvas = normToCanvas(vertex, rect);
+        const offset = shape.labelOffset || { dx: 0.05, dy: -0.06 };
+        const bx = Math.max(rect.x + 42 * dpr, Math.min(rect.x + rect.w - 42 * dpr, vCanvas.x + offset.dx * rect.w));
+        const by = Math.max(rect.y + 20 * dpr, Math.min(rect.y + rect.h - 20 * dpr, vCanvas.y + offset.dy * rect.h));
+        return { x: bx, y: by };
+      }
+
       function getReleaseTipNorm() {
         const rad = (state.guides.releaseAngleDeg * Math.PI) / 180;
-        const len = state.guides.releaseLen;
+        const len = 0.24;
         return {
-          x: Math.max(0.02, Math.min(0.98, state.guides.releaseOrigin.x + Math.cos(rad) * len * state.guides.releaseDir)),
-          y: Math.max(0.02, Math.min(0.98, state.guides.releaseOrigin.y - Math.sin(rad) * len))
+          x: Math.max(0.03, Math.min(0.97, state.guides.releaseOrigin.x + state.guides.releaseDir * Math.cos(rad) * len)),
+          y: Math.max(0.03, Math.min(0.97, state.guides.releaseOrigin.y - Math.sin(rad) * len * 1.4))
         };
       }
 
-      function getAngleBadgeCanvasPos(shape, rect, dpr) {
-        const v = normToCanvas(shape.points[1], rect);
-        const offset = shape.labelOffset || { dx: 0.05, dy: -0.05 };
-        return {
-          x: v.x + offset.dx * rect.w,
-          y: v.y + offset.dy * rect.h
-        };
+      function getTagById(tagId) {
+        return state.tags.find((t) => t.id === tagId) || null;
       }
 
       // =========================================================================
-      // 5. SYNTHETIC BIOMECHANICAL DEMO THROW RENDERER (GLIDE & SPIN)
+      // 6. SYNTHETIC DEMO THROW KINEMATICS (GLIDE & SPIN)
       // =========================================================================
       function getDemoJoints(progress, mode) {
-        // Returns normalized joint coordinates (0..1) for a side-view shot put throw
-        const p = Math.max(0, Math.min(1, progress));
+        const t = Math.max(0, Math.min(1, progress));
         if (mode === 'spin') {
-          // Rotational shot put kinematic sequence
-          const hipX = 0.24 + p * 0.44;
-          const dip = Math.sin(p * Math.PI * 2) * 0.03;
-          const hipY = 0.56 + dip - (p > 0.72 ? (p - 0.72) * 0.22 : 0);
-          const torsoLean = p < 0.7 ? 0.03 : -0.05 * ((p - 0.7) / 0.3);
-          const shoulder = { x: hipX + torsoLean, y: hipY - 0.19 };
-          const head = { x: shoulder.x + torsoLean * 0.6, y: shoulder.y - 0.08 };
-          const sweepPhase = Math.sin(p * Math.PI * 3);
-          const rKnee = { x: hipX + 0.04 + sweepPhase * 0.03, y: hipY + 0.13 };
-          const rAnkle = { x: rKnee.x - 0.02, y: 0.83 };
-          const lKnee = { x: hipX - 0.05 - sweepPhase * 0.04, y: hipY + 0.12 };
-          const lAnkle = { x: lKnee.x - 0.04, y: p > 0.25 && p < 0.55 ? 0.76 : 0.83 };
-          const ext = p > 0.74 ? Math.min(1, (p - 0.74) / 0.2) : 0;
-          const rElbow = { x: shoulder.x + 0.03 + ext * 0.09, y: shoulder.y - 0.02 - ext * 0.09 };
-          const rWrist = { x: shoulder.x + 0.02 + ext * 0.18, y: shoulder.y - 0.05 - ext * 0.17 };
-          const shotPos = p > 0.88
-            ? { x: rWrist.x + (p - 0.88) * 1.4, y: rWrist.y - (p - 0.88) * 1.15 }
-            : { x: rWrist.x + 0.01, y: rWrist.y - 0.01 };
-          return {
-            head,
-            shoulder,
-            hip: { x: hipX, y: hipY },
-            rKnee, rAnkle,
-            lKnee, lAnkle,
-            rElbow, rWrist,
-            shotPos
+          // Rotational spin progression across the circle
+          const baseX = 0.24 + t * 0.34;
+          const crouch = t < 0.35 ? 0.04 : t < 0.72 ? 0.06 : Math.max(0, 0.06 - (t - 0.72) * 0.22);
+          const hip = { x: baseX, y: 0.56 + crouch };
+          const shoulder = {
+            x: hip.x - 0.04 + Math.max(0, (t - 0.65) * 0.22),
+            y: hip.y - 0.19 + crouch * 0.4
           };
-        } else {
-          // Linear Glide shot put kinematic sequence
-          let hipX, hipY, torsoLean, ext;
-          if (p < 0.25) {
-            // Unseat / T-position at back of ring
-            const t = p / 0.25;
-            hipX = 0.22 + t * 0.04;
-            hipY = 0.55 + t * 0.06;
-            torsoLean = -0.08 - t * 0.05;
-            ext = 0;
-          } else if (p < 0.62) {
-            // Low drive across circle into power position
-            const t = (p - 0.25) / 0.37;
-            hipX = 0.26 + t * 0.32;
-            hipY = 0.61 - t * 0.03;
-            torsoLean = -0.13 + t * 0.06;
-            ext = 0;
-          } else if (p < 0.82) {
-            // Power position torque & block
-            const t = (p - 0.62) / 0.2;
-            hipX = 0.58 + t * 0.07;
-            hipY = 0.58 - t * 0.06;
-            torsoLean = -0.07 + t * 0.11;
-            ext = t * 0.35;
-          } else {
-            // Explosive delivery & release
-            const t = (p - 0.82) / 0.18;
-            hipX = 0.65 + t * 0.04;
-            hipY = 0.52 - t * 0.04;
-            torsoLean = 0.04 + t * 0.05;
-            ext = 0.35 + t * 0.65;
-          }
-          const shoulder = { x: hipX + torsoLean, y: hipY - 0.19 };
-          const head = { x: shoulder.x + torsoLean * 0.5, y: shoulder.y - 0.08 };
-          const rKnee = { x: hipX + 0.03, y: hipY + 0.13 };
-          const rAnkle = { x: hipX + 0.01, y: 0.83 };
-          const lKnee = { x: hipX + (p < 0.55 ? -0.08 : 0.09), y: hipY + 0.12 };
-          const lAnkle = { x: lKnee.x + (p < 0.55 ? -0.05 : 0.05), y: p > 0.25 && p < 0.58 ? 0.77 : 0.83 };
-          const rElbow = { x: shoulder.x + 0.01 + ext * 0.1, y: shoulder.y - 0.01 - ext * 0.09 };
-          const rWrist = { x: shoulder.x + 0.02 + ext * 0.19, y: shoulder.y - 0.04 - ext * 0.18 };
-          const shotPos = p > 0.88
-            ? { x: rWrist.x + (p - 0.88) * 1.45, y: rWrist.y - (p - 0.88) * 1.2 }
-            : { x: rWrist.x + 0.012, y: rWrist.y - 0.012 };
-          return {
-            head,
-            shoulder,
-            hip: { x: hipX, y: hipY },
-            rKnee, rAnkle,
-            lKnee, lAnkle,
-            rElbow, rWrist,
-            shotPos
+          const head = { x: shoulder.x + 0.01, y: shoulder.y - 0.08 };
+          const rKnee = { x: hip.x - 0.04 + Math.sin(t * Math.PI * 2) * 0.03, y: hip.y + 0.14 };
+          const rAnkle = { x: rKnee.x - 0.03, y: 0.86 };
+          const lKnee = { x: hip.x + 0.06, y: hip.y + 0.13 };
+          const lAnkle = { x: lKnee.x + 0.04, y: 0.86 };
+
+          const releasePush = Math.max(0, (t - 0.7) / 0.3);
+          const rElbow = {
+            x: shoulder.x - 0.03 + releasePush * 0.12,
+            y: shoulder.y + 0.02 - releasePush * 0.08
           };
+          const rWrist = {
+            x: shoulder.x + 0.02 + releasePush * 0.19,
+            y: shoulder.y - 0.02 - releasePush * 0.16
+          };
+          const shot = releasePush > 0.45
+            ? { x: rWrist.x + (releasePush - 0.45) * 0.35, y: rWrist.y - (releasePush - 0.45) * 0.28 }
+            : { x: rWrist.x, y: rWrist.y - 0.015 };
+
+          return { head, shoulder, hip, rKnee, rAnkle, lKnee, lAnkle, rElbow, rWrist, shot };
         }
+
+        // Default: Glide progression across the circle
+        const baseX = 0.22 + t * 0.36;
+        const lowDrive = t < 0.68 ? 0.055 : Math.max(0, 0.055 - (t - 0.68) * 0.18);
+        const hip = { x: baseX, y: 0.55 + lowDrive };
+        const torsoLean = t < 0.65 ? -0.07 : -0.07 + ((t - 0.65) / 0.35) * 0.14;
+        const shoulder = {
+          x: hip.x + torsoLean,
+          y: hip.y - 0.18 + lowDrive * 0.45
+        };
+        const head = { x: shoulder.x + 0.015, y: shoulder.y - 0.08 };
+        const rKnee = { x: hip.x - 0.03 + t * 0.04, y: hip.y + 0.14 };
+        const rAnkle = { x: rKnee.x - 0.03, y: 0.86 };
+        const lKnee = { x: hip.x + 0.07 + t * 0.03, y: hip.y + 0.13 };
+        const lAnkle = { x: lKnee.x + 0.045, y: 0.86 };
+
+        const releasePush = Math.max(0, (t - 0.68) / 0.32);
+        const rElbow = {
+          x: shoulder.x - 0.02 + releasePush * 0.11,
+          y: shoulder.y + 0.03 - releasePush * 0.09
+        };
+        const rWrist = {
+          x: shoulder.x + 0.03 + releasePush * 0.18,
+          y: shoulder.y - 0.01 - releasePush * 0.16
+        };
+        const shot = releasePush > 0.42
+          ? { x: rWrist.x + (releasePush - 0.42) * 0.36, y: rWrist.y - (releasePush - 0.42) * 0.29 }
+          : { x: rWrist.x, y: rWrist.y - 0.015 };
+
+        return { head, shoulder, hip, rKnee, rAnkle, lKnee, lAnkle, rElbow, rWrist, shot };
       }
 
       function drawDemoFrameOntoContext(targetCtx, rect) {
-        // Indoor track & field throwing cage backdrop
+        const progress = state.duration > 0 ? state.currentTime / state.duration : 0;
+        const j = getDemoJoints(progress, state.mode);
+        const scale = rect.w / 640;
+
+        // Stadium / indoor throwing sector background
         const bgGrad = targetCtx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
-        bgGrad.addColorStop(0, '#111827');
+        bgGrad.addColorStop(0, '#0f172a');
         bgGrad.addColorStop(0.78, '#1e293b');
-        bgGrad.addColorStop(0.78, '#0f172a');
         bgGrad.addColorStop(1, '#090d16');
         targetCtx.fillStyle = bgGrad;
         targetCtx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
-        // Throwing circle & toeboard
-        const circleY = rect.y + rect.h * 0.84;
-        targetCtx.strokeStyle = '#64748b';
-        targetCtx.lineWidth = Math.max(2, rect.w * 0.003);
-        targetCtx.beginPath();
-        targetCtx.moveTo(rect.x + rect.w * 0.12, circleY);
-        targetCtx.lineTo(rect.x + rect.w * 0.88, circleY);
-        targetCtx.stroke();
-
-        // Toeboard at front of circle
+        // Concrete circle & stopboard
+        const floorY = rect.y + rect.h * 0.87;
+        targetCtx.fillStyle = '#334155';
+        targetCtx.fillRect(rect.x + rect.w * 0.14, floorY, rect.w * 0.56, 8 * scale);
         targetCtx.fillStyle = '#e2e8f0';
-        targetCtx.fillRect(rect.x + rect.w * 0.72, circleY - rect.h * 0.025, rect.w * 0.025, rect.h * 0.025);
+        targetCtx.fillRect(rect.x + rect.w * 0.67, floorY - 12 * scale, 14 * scale, 14 * scale);
 
-        const progress = state.duration > 0 ? state.currentTime / state.duration : 0;
-        const j = getDemoJoints(progress, state.mode);
+        const toPx = (pt) => normToCanvas(pt, rect);
+        const drawLimb = (p1, p2, color, width) => {
+          const a = toPx(p1);
+          const b = toPx(p2);
+          targetCtx.strokeStyle = color;
+          targetCtx.lineWidth = width * scale;
+          targetCtx.lineCap = 'round';
+          targetCtx.beginPath();
+          targetCtx.moveTo(a.x, a.y);
+          targetCtx.lineTo(b.x, b.y);
+          targetCtx.stroke();
+        };
 
-        const pt = (p) => normToCanvas(p, rect);
-        const lineW = Math.max(4, rect.w * 0.007);
-
-        // Back/Lead Leg
-        targetCtx.strokeStyle = '#64748b';
-        targetCtx.lineWidth = lineW;
-        targetCtx.lineCap = 'round';
-        targetCtx.beginPath();
-        targetCtx.moveTo(pt(j.hip).x, pt(j.hip).y);
-        targetCtx.lineTo(pt(j.lKnee).x, pt(j.lKnee).y);
-        targetCtx.lineTo(pt(j.lAnkle).x, pt(j.lAnkle).y);
-        targetCtx.stroke();
-
-        // Drive/Power Leg
-        targetCtx.strokeStyle = '#cbd5e1';
-        targetCtx.beginPath();
-        targetCtx.moveTo(pt(j.hip).x, pt(j.hip).y);
-        targetCtx.lineTo(pt(j.rKnee).x, pt(j.rKnee).y);
-        targetCtx.lineTo(pt(j.rAnkle).x, pt(j.rAnkle).y);
-        targetCtx.stroke();
-
+        // Back/Left Leg
+        drawLimb(j.hip, j.lKnee, '#64748b', 7);
+        drawLimb(j.lKnee, j.lAnkle, '#64748b', 6);
+        // Primary/Right Leg
+        drawLimb(j.hip, j.rKnee, '#38bdf8', 8);
+        drawLimb(j.rKnee, j.rAnkle, '#38bdf8', 7);
         // Torso
-        targetCtx.strokeStyle = '#f8fafc';
-        targetCtx.lineWidth = lineW * 1.25;
-        targetCtx.beginPath();
-        targetCtx.moveTo(pt(j.hip).x, pt(j.hip).y);
-        targetCtx.lineTo(pt(j.shoulder).x, pt(j.shoulder).y);
-        targetCtx.stroke();
-
-        // Throwing Arm
-        targetCtx.strokeStyle = '#38bdf8';
-        targetCtx.lineWidth = lineW * 0.95;
-        targetCtx.beginPath();
-        targetCtx.moveTo(pt(j.shoulder).x, pt(j.shoulder).y);
-        targetCtx.lineTo(pt(j.rElbow).x, pt(j.rElbow).y);
-        targetCtx.lineTo(pt(j.rWrist).x, pt(j.rWrist).y);
-        targetCtx.stroke();
+        drawLimb(j.hip, j.shoulder, '#f8fafc', 10);
+        // Delivery Arm
+        drawLimb(j.shoulder, j.rElbow, '#f59e0b', 7);
+        drawLimb(j.rElbow, j.rWrist, '#f59e0b', 6);
 
         // Head
-        const hPos = pt(j.head);
-        targetCtx.fillStyle = '#e2e8f0';
+        const headPx = toPx(j.head);
+        targetCtx.fillStyle = '#cbd5e1';
         targetCtx.beginPath();
-        targetCtx.arc(hPos.x, hPos.y, Math.max(8, rect.w * 0.022), 0, Math.PI * 2);
+        targetCtx.arc(headPx.x, headPx.y, 13 * scale, 0, Math.PI * 2);
         targetCtx.fill();
 
         // Shot Put Implement
-        const sPos = pt(j.shotPos);
-        targetCtx.fillStyle = '#f59e0b';
+        const shotPx = toPx(j.shot);
+        targetCtx.fillStyle = '#f43f5e';
         targetCtx.beginPath();
-        targetCtx.arc(sPos.x, sPos.y, Math.max(6, rect.w * 0.015), 0, Math.PI * 2);
+        targetCtx.arc(shotPx.x, shotPx.y, 8 * scale, 0, Math.PI * 2);
         targetCtx.fill();
-
-        // Subtle Demo Watermark
-        targetCtx.fillStyle = 'rgba(148, 163, 184, 0.45)';
-        targetCtx.font = `700 ${Math.max(11, Math.round(rect.w * 0.015))}px Inter, sans-serif`;
-        targetCtx.fillText(`DEMO THROW • ${state.mode.toUpperCase()}`, rect.x + 14, rect.y + rect.h - 14);
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.lineWidth = 1.5 * scale;
+        targetCtx.stroke();
       }
 
       // =========================================================================
-      // 6. OVERLAY RENDERING ENGINE (GUIDES, SHAPES, DRAGGABLE ANGLE BADGES)
+      // 7. OVERLAY RENDERING (GUIDES, SHAPES, DRAGGABLE ANGLE PILLS, TAGS)
       // =========================================================================
-      function getTagById(id) {
-        return state.tags.find((t) => t.id === id) || null;
-      }
-
       function getActiveTagAtTime(timeSec) {
         if (state.tags.length === 0) return null;
         let closest = null;
@@ -1007,7 +1019,6 @@
           targetCtx.stroke();
 
           if (interactive) {
-            // Origin Handle
             targetCtx.fillStyle = '#f43f5e';
             targetCtx.beginPath();
             targetCtx.arc(oCanvas.x, oCanvas.y, 10 * dpr, 0, Math.PI * 2);
@@ -1016,7 +1027,6 @@
             targetCtx.lineWidth = 2 * dpr;
             targetCtx.stroke();
 
-            // Tip Handle
             targetCtx.fillStyle = '#fb7185';
             targetCtx.beginPath();
             targetCtx.arc(tipCanvas.x, tipCanvas.y, 10 * dpr, 0, Math.PI * 2);
@@ -1186,18 +1196,18 @@
       }
 
       // =========================================================================
-      // 7. POINTER & TOUCH HIT-TESTING (HANDLES, GUIDES, DRAGGABLE ANGLE PILLS)
+      // 8. POINTER & TOUCH HIT-TESTING (HANDLES, GUIDES, DRAGGABLE ANGLE PILLS)
       // =========================================================================
       function findHitTarget(cx, cy, rect, dpr) {
         const hitRadius = 24 * dpr;
 
-        // 1. Check Draggable Angle Readout Pills first (top priority for readability)
+        // 1. Check Draggable Angle Readout Pills first
         for (let i = state.shapes.length - 1; i >= 0; i--) {
           const shape = state.shapes[i];
           if (shape.type !== 'angle' || shape.points.length < 3) continue;
           if (!isShapeVisibleAtTime(shape, state.currentTime)) continue;
           const badgePos = getAngleBadgeCanvasPos(shape, rect, dpr);
-          if (Math.abs(cx - badgePos.x) <= 46 * dpr && Math.abs(cy - badgePos.y) <= 20 * dpr) {
+          if (Math.abs(cx - badgePos.x) <= 52 * dpr && Math.abs(cy - badgePos.y) <= 20 * dpr) {
             return { type: 'angleBadge', shapeIndex: i };
           }
         }
@@ -1409,7 +1419,7 @@
         }
       });
 
-      function finishPointerAction(e) {
+      function finishPointerAction() {
         if (state.draggingTarget) {
           state.draggingTarget = null;
           renderOverlay();
@@ -1426,7 +1436,7 @@
       overlayCanvas.addEventListener('pointercancel', finishPointerAction);
 
       // =========================================================================
-      // 8. PLAYBACK, SCRUBBING & FRAME STEPPING
+      // 9. PLAYBACK, SCRUBBING & FRAME STEPPING
       // =========================================================================
       function updateTimeUI() {
         const cur = Math.max(0, state.currentTime);
@@ -1446,6 +1456,8 @@
         } else {
           activeTagBadge.classList.add('hidden');
         }
+
+        syncAiProfileToActiveTag(activeTag);
       }
 
       function seekToTime(targetSec) {
@@ -1507,7 +1519,6 @@
         seekToTime(ratio * state.duration);
       });
 
-      // Hold-to-repeat frame steppers
       function stepFrame(dir) {
         if (state.sourceType === 'none') return;
         if (state.isPlaying) setPlaying(false);
@@ -1562,7 +1573,6 @@
         setPlaying(false);
       });
 
-      // Main animation loop for smooth video + demo rendering
       function mainLoop(now) {
         if (state.isPlaying) {
           if (state.sourceType === 'video') {
@@ -1587,13 +1597,13 @@
       requestAnimationFrame(mainLoop);
 
       // =========================================================================
-      // 9. VIDEO UPLOAD & DEMO THROW LOADERS
+      // 10. VIDEO UPLOAD & DEMO THROW LOADERS
       // =========================================================================
       function activateDemoMode() {
         setPlaying(false);
         state.sourceType = 'demo';
         state.duration = state.demoDuration;
-        state.currentTime = state.demoDuration * 0.65; // Start near Power Position
+        state.currentTime = state.demoDuration * 0.65;
         videoPlayer.classList.add('hidden');
         emptyState.classList.add('hidden');
         resizeCanvas();
@@ -1631,7 +1641,7 @@
       });
 
       // =========================================================================
-      // 10. GLIDE / SPIN MODE & PHASE TAGGING
+      // 11. GLIDE / SPIN MODE & PHASE TAGGING
       // =========================================================================
       function renderPhasePresets() {
         const presets = PHASE_PRESETS[state.mode];
@@ -1689,7 +1699,6 @@
         savedTagsRow.innerHTML = '';
 
         modeTags.forEach((tag) => {
-          // Timeline pin
           if (state.duration > 0) {
             const pct = Math.max(0, Math.min(100, (tag.time / state.duration) * 100));
             const pin = document.createElement('div');
@@ -1699,7 +1708,6 @@
             timelinePinsLayer.appendChild(pin);
           }
 
-          // Jump chip
           const chip = document.createElement('div');
           chip.className = 'inline-flex items-center rounded-xl bg-[#0B0F17] border border-slate-700 overflow-hidden';
           chip.innerHTML = `
@@ -1729,6 +1737,7 @@
         document.getElementById('mode-glide').className = 'min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition bg-amber-500 text-slate-950 shadow';
         document.getElementById('mode-spin').className = 'min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition text-slate-400 hover:text-white';
         renderPhasePresets();
+        updateTimeUI();
         renderTagsUI();
         renderOverlay();
       });
@@ -1738,11 +1747,11 @@
         document.getElementById('mode-spin').className = 'min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition bg-amber-500 text-slate-950 shadow';
         document.getElementById('mode-glide').className = 'min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold tracking-wide transition text-slate-400 hover:text-white';
         renderPhasePresets();
+        updateTimeUI();
         renderTagsUI();
         renderOverlay();
       });
 
-      // Custom Tag Inline Bar
       const customTagBar = document.getElementById('custom-tag-bar');
       const customTagInput = document.getElementById('custom-tag-input');
 
@@ -1764,7 +1773,7 @@
       renderPhasePresets();
 
       // =========================================================================
-      // 11. REFERENCE GUIDES & DRAWING TOOLBAR CONTROLS
+      // 12. REFERENCE GUIDES & DRAWING TOOLBAR CONTROLS
       // =========================================================================
       function toggleGuideBtnStyle(btn, active, activeClasses) {
         btn.className = active
@@ -1811,7 +1820,6 @@
         });
       });
 
-      // Tag Link Mode & Window Selector
       document.getElementById('btn-link-mode').addEventListener('click', (e) => {
         state.linkToAutoTag = !state.linkToAutoTag;
         e.currentTarget.textContent = state.linkToAutoTag ? 'Auto-Tag Frame' : 'Global (All Frames)';
@@ -1822,10 +1830,10 @@
 
       document.getElementById('tag-window-select').addEventListener('change', (e) => {
         state.tagWindowSec = Number(e.target.value);
+        updateTimeUI();
         renderOverlay();
       });
 
-      // Drawing Tools Switcher
       const TOOL_HINTS = {
         move: 'Move / Scroll: Swipe empty video to scroll page, or drag joint dots, guides & <strong class="text-sky-400">⋮⋮ angle pills</strong>.',
         angle: '3-Pt Angle: Tap <strong class="text-amber-400">Point 1</strong> → <strong class="text-amber-400">Joint Vertex</strong> → <strong class="text-amber-400">Point 3</strong>.',
@@ -1865,55 +1873,169 @@
       });
 
       // =========================================================================
-      // 12. HYBRID AI AUTO-POSE DETECTION (MEDIAPIPE + DEMO FALLBACK)
+      // 13. HYBRID AI AUTO-POSE DETECTION (PHASE-LOCKED + FULL MODEL)
       // =========================================================================
-      document.getElementById('btn-ai-side').addEventListener('click', (e) => {
-        state.aiSide = state.aiSide === 'right' ? 'left' : 'right';
-        e.currentTarget.textContent = state.aiSide === 'right' ? 'Side: Right' : 'Side: Left';
+      function inferProfileForCustomTag(label) {
+        const lower = label.toLowerCase();
+        const wantsArm = /(arm|elbow|push|punch|release|finish|hand)/.test(lower);
+        const wantsKnee = /(knee|leg|block|squat|drive|pivot|unseat|reverse|power)/.test(lower);
+        const wantsTorso = /(torso|hip|lean|hinge|coil|posture|chin|back|power)/.test(lower);
+        if (wantsArm || wantsKnee || wantsTorso) {
+          return {
+            knee: wantsKnee,
+            torso: wantsTorso,
+            arm: wantsArm,
+            kneeLabel: /block/.test(lower) ? 'Block Knee' : 'Knee',
+            torsoLabel: 'Torso',
+            armLabel: 'Arm',
+            useFrontKneeForBlock: /block|release/.test(lower)
+          };
+        }
+        return { knee: true, torso: true, arm: false, kneeLabel: 'Knee', torsoLabel: 'Torso', armLabel: 'Arm', useFrontKneeForBlock: false };
+      }
+
+      function renderAiTargetButtons() {
+        const styles = {
+          knee: 'bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-extrabold',
+          torso: 'bg-amber-500/20 border border-amber-400 text-amber-300 font-extrabold',
+          arm: 'bg-sky-500/20 border border-sky-400 text-sky-300 font-extrabold'
+        };
+        const titles = { knee: 'Knee', torso: 'Torso', arm: 'Arm' };
+
+        document.querySelectorAll('.ai-target-btn').forEach((btn) => {
+          const key = btn.dataset.aiTarget;
+          const active = Boolean(state.aiTargets[key]);
+          btn.textContent = active ? `✓ ${titles[key]}` : titles[key];
+          btn.className = active
+            ? `ai-target-btn min-h-[32px] px-2.5 rounded-lg text-[11px] transition ${styles[key]}`
+            : 'ai-target-btn min-h-[32px] px-2.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 font-bold text-[11px] transition';
+        });
+      }
+
+      function syncAiProfileToActiveTag(activeTag, force = false) {
+        const tagKey = activeTag ? `${state.mode}:${activeTag.id}:${activeTag.label}` : `${state.mode}:none`;
+        if (!force && state.lastSyncedTagKey === tagKey) return;
+        state.lastSyncedTagKey = tagKey;
+
+        const hintEl = document.getElementById('ai-profile-hint');
+        if (!activeTag) {
+          state.aiTargets = { knee: true, torso: true, arm: false };
+          state.aiTargetLabels = { knee: 'Knee', torso: 'Torso', arm: 'Arm' };
+          state.aiUseFrontBlockKnee = false;
+          if (hintEl) hintEl.textContent = 'Default: Knee + Torso (tag frame to specialize)';
+          renderAiTargetButtons();
+          return;
+        }
+
+        const modeProfiles = PHASE_AI_PROFILES[state.mode] || {};
+        const profile = modeProfiles[activeTag.label] || inferProfileForCustomTag(activeTag.label);
+
+        state.aiTargets = {
+          knee: Boolean(profile.knee),
+          torso: Boolean(profile.torso),
+          arm: Boolean(profile.arm)
+        };
+        state.aiTargetLabels = {
+          knee: profile.kneeLabel || 'Knee',
+          torso: profile.torsoLabel || 'Torso',
+          arm: profile.armLabel || 'Arm'
+        };
+        state.aiUseFrontBlockKnee = Boolean(profile.useFrontKneeForBlock);
+
+        if (hintEl) {
+          hintEl.textContent = `Locked to "${activeTag.label}"`;
+        }
+        renderAiTargetButtons();
+      }
+
+      document.querySelectorAll('.ai-target-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.aiTarget;
+          state.aiTargets[key] = !state.aiTargets[key];
+          const hintEl = document.getElementById('ai-profile-hint');
+          if (hintEl) hintEl.textContent = 'Custom joint selection';
+          renderAiTargetButtons();
+        });
       });
 
-      function addAutoPoseAnglesFromJoints(joints) {
+      document.getElementById('btn-ai-side').addEventListener('click', (e) => {
+        const order = ['auto', 'right', 'left'];
+        const next = order[(order.indexOf(state.aiSide) + 1) % order.length];
+        state.aiSide = next;
+        const labelMap = { auto: 'Side: Auto', right: 'Side: Right', left: 'Side: Left' };
+        e.currentTarget.textContent = labelMap[next];
+      });
+
+      function addAutoPoseAnglesFromJoints(joints, detectedSideLabel = '') {
+        if (!state.aiTargets.knee && !state.aiTargets.torso && !state.aiTargets.arm) {
+          showToast('Select at least one AI target (Knee, Torso, or Arm)', 'info');
+          return;
+        }
+
         const activeTag = state.linkToAutoTag ? getActiveTagAtTime(state.currentTime) : null;
         const linkedTagId = activeTag ? activeTag.id : null;
 
-        // 1. Knee Bend (Hip -> Knee -> Ankle)
-        state.shapes.push({
-          id: Date.now() + 1,
-          type: 'angle',
-          label: 'Knee',
-          points: [joints.hip, joints.knee, joints.ankle],
-          color: '#10b981',
-          tagId: linkedTagId,
-          labelOffset: { dx: 0.06, dy: -0.02 }
-        });
+        // Replace previous AI-generated angles on the exact same tag so re-running stays clean
+        if (linkedTagId !== null) {
+          state.shapes = state.shapes.filter((s) => !(s.isAiGenerated && s.tagId === linkedTagId));
+        }
 
-        // 2. Hip / Torso Angle (Shoulder -> Hip -> Knee)
-        state.shapes.push({
-          id: Date.now() + 2,
-          type: 'angle',
-          label: 'Hip',
-          points: [joints.shoulder, joints.hip, joints.knee],
-          color: '#f59e0b',
-          tagId: linkedTagId,
-          labelOffset: { dx: -0.08, dy: -0.04 }
-        });
+        const addedNames = [];
 
-        // 3. Throwing Arm Angle (Shoulder -> Elbow -> Wrist)
-        state.shapes.push({
-          id: Date.now() + 3,
-          type: 'angle',
-          label: 'Arm',
-          points: [joints.shoulder, joints.elbow, joints.wrist],
-          color: '#38bdf8',
-          tagId: linkedTagId,
-          labelOffset: { dx: 0.05, dy: -0.07 }
-        });
+        // 1. Knee Angle (Hip -> Knee -> Ankle)
+        if (state.aiTargets.knee && joints.kneeTriad) {
+          const lbl = state.aiTargetLabels.knee || 'Knee';
+          state.shapes.push({
+            id: Date.now() + 1,
+            type: 'angle',
+            isAiGenerated: true,
+            label: lbl,
+            points: [joints.kneeTriad.hip, joints.kneeTriad.knee, joints.kneeTriad.ankle],
+            color: '#10b981',
+            tagId: linkedTagId,
+            labelOffset: { dx: 0.06, dy: -0.02 }
+          });
+          addedNames.push(lbl);
+        }
+
+        // 2. Torso / Hip Hinge Angle (Shoulder -> Hip -> Knee)
+        if (state.aiTargets.torso && joints.torsoTriad) {
+          const lbl = state.aiTargetLabels.torso || 'Torso';
+          state.shapes.push({
+            id: Date.now() + 2,
+            type: 'angle',
+            isAiGenerated: true,
+            label: lbl,
+            points: [joints.torsoTriad.shoulder, joints.torsoTriad.hip, joints.torsoTriad.knee],
+            color: '#f59e0b',
+            tagId: linkedTagId,
+            labelOffset: { dx: -0.09, dy: -0.04 }
+          });
+          addedNames.push(lbl);
+        }
+
+        // 3. Throwing Arm Extension Angle (Shoulder -> Elbow -> Wrist)
+        if (state.aiTargets.arm && joints.armTriad) {
+          const lbl = state.aiTargetLabels.arm || 'Arm';
+          state.shapes.push({
+            id: Date.now() + 3,
+            type: 'angle',
+            isAiGenerated: true,
+            label: lbl,
+            points: [joints.armTriad.shoulder, joints.armTriad.elbow, joints.armTriad.wrist],
+            color: '#38bdf8',
+            tagId: linkedTagId,
+            labelOffset: { dx: 0.05, dy: -0.07 }
+          });
+          addedNames.push(lbl);
+        }
 
         renderOverlay();
+        const sideSuffix = detectedSideLabel ? ` (${detectedSideLabel})` : '';
         if (linkedTagId && activeTag) {
-          showToast(`AI Auto-Pose linked to "${activeTag.label}"`, 'success');
+          showToast(`Locked ${addedNames.join(' + ')} onto "${activeTag.label}"${sideSuffix}`, 'success');
         } else {
-          showToast('AI Auto-Pose placed! Drag any dot or ⋮⋮ pill to fine-tune.', 'success');
+          showToast(`Detected ${addedNames.join(' + ')}${sideSuffix}`, 'success');
         }
       }
 
@@ -1924,18 +2046,17 @@
         }
         if (state.isPlaying) setPlaying(false);
 
-        // If using Demo Throw, compute exact synthetic joints immediately
         if (state.sourceType === 'demo') {
           const progress = state.duration > 0 ? state.currentTime / state.duration : 0;
           const j = getDemoJoints(progress, state.mode);
+          const useFrontKnee = state.aiUseFrontBlockKnee;
           addAutoPoseAnglesFromJoints({
-            shoulder: j.shoulder,
-            elbow: j.rElbow,
-            wrist: j.rWrist,
-            hip: j.hip,
-            knee: j.rKnee,
-            ankle: j.rAnkle
-          });
+            kneeTriad: useFrontKnee
+              ? { hip: j.hip, knee: j.lKnee, ankle: j.lAnkle }
+              : { hip: j.hip, knee: j.rKnee, ankle: j.rAnkle },
+            torsoTriad: { shoulder: j.shoulder, hip: j.hip, knee: j.rKnee },
+            armTriad: { shoulder: j.shoulder, elbow: j.rElbow, wrist: j.rWrist }
+          }, 'Demo');
           return;
         }
 
@@ -1954,17 +2075,30 @@
             const vision = await FilesetResolver.forVisionTasks(
               'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
             );
-            state.poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-              baseOptions: {
-                modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-                delegate: 'GPU'
-              },
-              runningMode: 'IMAGE',
-              numPoses: 1
-            });
+            const modelUrls = [
+              'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
+              'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'
+            ];
+            let created = null;
+            for (const url of modelUrls) {
+              try {
+                created = await PoseLandmarker.createFromOptions(vision, {
+                  baseOptions: { modelAssetPath: url, delegate: 'GPU' },
+                  runningMode: 'IMAGE',
+                  numPoses: 1,
+                  minPoseDetectionConfidence: 0.6,
+                  minPosePresenceConfidence: 0.6,
+                  minTrackingConfidence: 0.6
+                });
+                break;
+              } catch (modelErr) {
+                console.warn('Trying fallback pose model:', modelErr);
+              }
+            }
+            if (!created) throw new Error('Could not initialize pose landmarker');
+            state.poseLandmarker = created;
           }
 
-          // Capture current video frame to an offscreen canvas
           const offCanvas = document.createElement('canvas');
           offCanvas.width = videoPlayer.videoWidth || 640;
           offCanvas.height = videoPlayer.videoHeight || 360;
@@ -1978,10 +2112,32 @@
           }
 
           const lm = result.landmarks[0];
-          // MediaPipe indices: Left (11,13,15,23,25,27) | Right (12,14,16,24,26,28)
-          const idx = state.aiSide === 'right'
+          const rightIndices = [12, 14, 16, 24, 26, 28];
+          const leftIndices = [11, 13, 15, 23, 25, 27];
+
+          const sideVisibility = (indices) =>
+            indices.reduce((sum, idx) => sum + (typeof lm[idx]?.visibility === 'number' ? lm[idx].visibility : 0.5), 0) / indices.length;
+
+          let primarySide = state.aiSide;
+          if (primarySide === 'auto') {
+            primarySide = sideVisibility(rightIndices) >= sideVisibility(leftIndices) ? 'right' : 'left';
+          }
+
+          const getSideMap = (side) => side === 'right'
             ? { shoulder: 12, elbow: 14, wrist: 16, hip: 24, knee: 26, ankle: 28 }
             : { shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27 };
+
+          const primaryIdx = getSideMap(primarySide);
+          const oppositeSide = primarySide === 'right' ? 'left' : 'right';
+          const oppositeIdx = getSideMap(oppositeSide);
+
+          let kneeIdx = primaryIdx;
+          if (state.aiUseFrontBlockKnee) {
+            const oppVis = sideVisibility([oppositeIdx.hip, oppositeIdx.knee, oppositeIdx.ankle]);
+            if (oppVis >= 0.45) {
+              kneeIdx = oppositeIdx;
+            }
+          }
 
           const clampPt = (p) => ({
             x: Math.max(0.02, Math.min(0.98, p.x)),
@@ -1989,13 +2145,22 @@
           });
 
           addAutoPoseAnglesFromJoints({
-            shoulder: clampPt(lm[idx.shoulder]),
-            elbow: clampPt(lm[idx.elbow]),
-            wrist: clampPt(lm[idx.wrist]),
-            hip: clampPt(lm[idx.hip]),
-            knee: clampPt(lm[idx.knee]),
-            ankle: clampPt(lm[idx.ankle])
-          });
+            kneeTriad: {
+              hip: clampPt(lm[kneeIdx.hip]),
+              knee: clampPt(lm[kneeIdx.knee]),
+              ankle: clampPt(lm[kneeIdx.ankle])
+            },
+            torsoTriad: {
+              shoulder: clampPt(lm[primaryIdx.shoulder]),
+              hip: clampPt(lm[primaryIdx.hip]),
+              knee: clampPt(lm[primaryIdx.knee])
+            },
+            armTriad: {
+              shoulder: clampPt(lm[primaryIdx.shoulder]),
+              elbow: clampPt(lm[primaryIdx.elbow]),
+              wrist: clampPt(lm[primaryIdx.wrist])
+            }
+          }, state.aiSide === 'auto' ? `Auto: ${primarySide[0].toUpperCase() + primarySide.slice(1)}` : '');
         } catch (err) {
           console.error('AI Pose error:', err);
           showToast('AI model unavailable here — use 3-Pt Angle tool', 'error');
@@ -2005,9 +2170,10 @@
       }
 
       document.getElementById('btn-ai-pose').addEventListener('click', runAiAutoPose);
+      syncAiProfileToActiveTag(null, true);
 
       // =========================================================================
-      // 13. SAVE ANNOTATED STILL (PNG) & SAVE STANDALONE HTML
+      // 14. SAVE ANNOTATED STILL (PNG) & SAVE STANDALONE HTML
       // =========================================================================
       function renderCompositeFrame(outCanvas, outCtx, timeSec, interactiveHandles = false) {
         const w = outCanvas.width;
@@ -2078,7 +2244,7 @@
       });
 
       // =========================================================================
-      // 14. ANNOTATED VIDEO EXPORT (WITH TAG FREEZE-FRAME PAUSES)
+      // 15. ANNOTATED VIDEO EXPORT (WITH TAG FREEZE-FRAME PAUSES)
       // =========================================================================
       const exportModal = document.getElementById('video-export-modal');
       const exportConfigPanel = document.getElementById('export-config-panel');
@@ -2132,7 +2298,6 @@
         const freezeAtTags = document.getElementById('chk-export-freeze').checked;
         const speed = state.exportSpeed;
 
-        // Cap export resolution at 1280px max dimension for reliable mobile encoding
         const rawW = state.sourceType === 'video' && videoPlayer.videoWidth > 0 ? videoPlayer.videoWidth : 1280;
         const rawH = state.sourceType === 'video' && videoPlayer.videoHeight > 0 ? videoPlayer.videoHeight : 720;
         const scale = Math.min(1, 1280 / Math.max(rawW, rawH));
@@ -2200,7 +2365,6 @@
           const dt = Math.min(0.06, (now - lastTick) / 1000) * speed;
           lastTick = now;
 
-          // Check if we crossed a Phase Tag for freeze-frame pause
           let hitTag = null;
           if (freezeAtTags) {
             for (const tag of modeTags) {
